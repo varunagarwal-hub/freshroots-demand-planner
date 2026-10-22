@@ -8,44 +8,56 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F5F5A'/%3E%3Cpath d='M9 22V10h10M9 16h7' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E5F59'/%3E%3Cpath d='M10 23V9h11M10 16h8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="app">
     <aside class="sidebar" aria-label="Main navigation">
-      <div class="brand">
+      <a class="brand" href="#/review" aria-label="Freshroots Demand Planner, home">
         <div class="brand-mark" aria-hidden="true">F</div>
         <div>
           <div class="brand-name">Freshroots</div>
           <div class="brand-sub">Demand Planner</div>
         </div>
-      </div>
-      <nav>
-        <a href="#/review" data-route="review"><span class="ico" data-icon="review"></span>Review</a>
-        <a href="#/exceptions" data-route="exceptions"><span class="ico" data-icon="exception"></span>Exceptions<span class="nav-count" id="nav-exc" hidden></span></a>
-        <a href="#/pos" data-route="pos"><span class="ico" data-icon="po"></span>Draft POs</a>
-        <a href="#/runs" data-route="runs"><span class="ico" data-icon="history"></span>Run history</a>
-        <a href="#/metrics" data-route="metrics"><span class="ico" data-icon="chart"></span>Metrics</a>
-        <a href="#/rules" data-route="rules"><span class="ico" data-icon="rules"></span>Rules</a>
+      </a>
+      <nav id="nav">
+        <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+        <div class="nav-label">Planning</div>
+        <a href="#/review" data-route="review" title="Review"><span class="ico" data-icon="review"></span><span class="txt">Review</span></a>
+        <a href="#/exceptions" data-route="exceptions" title="Exceptions"><span class="ico" data-icon="exception"></span><span class="txt">Exceptions</span><span class="nav-count" id="nav-exc" hidden></span></a>
+        <a href="#/pos" data-route="pos" title="Draft POs"><span class="ico" data-icon="po"></span><span class="txt">Draft POs</span></a>
+        <div class="nav-label">Insights</div>
+        <a href="#/runs" data-route="runs" title="Run history"><span class="ico" data-icon="history"></span><span class="txt">Run history</span></a>
+        <a href="#/metrics" data-route="metrics" title="Metrics"><span class="ico" data-icon="chart"></span><span class="txt">Metrics</span></a>
+        <div class="nav-label">Configuration</div>
+        <a href="#/rules" data-route="rules" title="Rules"><span class="ico" data-icon="rules"></span><span class="txt">Rules</span></a>
       </nav>
-      <div class="sidebar-foot">
-        <div id="schedule-note" class="muted small"></div>
-        <button class="link-btn small" id="shortcuts-btn" type="button">Keyboard shortcuts <kbd>?</kbd></button>
-        <button class="link-btn small" id="signout-btn" type="button" hidden>Sign out</button>
+      <div class="side-foot">
+        <div class="side-card" id="schedule-note"></div>
+        <div class="side-user">
+          <div class="avatar" aria-hidden="true">PT</div>
+          <div class="who"><b>Planning team</b><span id="side-mode">Freshroots</span></div>
+          <button class="side-btn" id="shortcuts-btn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><span class="ico" data-icon="keyboard"></span></button>
+          <button class="side-btn" id="signout-btn" type="button" title="Sign out" aria-label="Sign out" hidden><span class="ico" data-icon="logout"></span></button>
+        </div>
       </div>
     </aside>
 
     <div class="main-col">
       <header class="topbar" id="topbar">
-        <div class="top-meta" id="top-meta">
-          <div class="meta-item"><span class="meta-label">Run date</span><span class="meta-value skeleton-text" id="m-run-date">&nbsp;</span></div>
-          <div class="meta-item"><span class="meta-label">Data as of</span><span class="meta-value" id="m-asof"><span class="skeleton-text">&nbsp;</span></span></div>
-          <div class="badges" id="m-badges"></div>
+        <div class="topbar-row">
+          <div class="title-area">
+            <div class="crumbs" id="crumbs"><span>Freshroots</span><span class="sep">/</span><span id="crumb-page">Review</span></div>
+            <h1 id="page-title">Review recommendations</h1>
+          </div>
+          <div class="top-actions">
+            <select class="run-picker" id="run-picker" aria-label="Choose which run to view" hidden></select>
+            <button class="btn btn-primary" id="run-now" type="button"><span class="ico" data-icon="play"></span>Run now</button>
+          </div>
         </div>
-        <div class="top-actions">
-          <span class="run-status muted small" id="run-status" aria-live="polite"></span>
-          <button class="btn btn-primary" id="run-now" type="button"><span class="ico" data-icon="play"></span>Run now</button>
+        <div class="context-strip" id="context-strip" aria-live="polite">
+          <span class="ctx"><span class="skeleton-text">&nbsp;</span></span>
         </div>
       </header>
       <div id="warnings" class="warnings" aria-live="polite"></div>
