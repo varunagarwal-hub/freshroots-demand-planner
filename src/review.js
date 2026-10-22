@@ -1,0 +1,203 @@
+// Raghav's decisions (the human gate) and draft purchase orders.
+const fs = require('fs');
+const path = require('path');
+const { nowIso } = require('./db');
+const { toCsv } = require('./util');
+
+class UserError extends Error {
+  constructor(message, status = 400) { super(message); this.status = status; }
+}
+
+const j = s => (s === null || s === undefined ? null : JSON.parse(s));
+
+function getOpenRun(db, runId) {
+  const run = db.get('SELECT * FROM runs WHERE id = ?', runId);
+  if (!run) throw new UserError('That run was not found.', 404);
+  if (run.status === 'po_created') throw new UserError('Draft POs have already been created for this run, so its decisions are locked.', 409);
+  if (run.status !== 'ready') throw new UserError('This run is not ready for review.', 409);
+  return run;
+}
+
+function requireReason(reason, what) {
+  const r = String(reason || '').trim();
+  if (r.length < 3) throw new UserError(`Please give a reason for ${what}. Reasons are required for every override.`);
+  return r;
+}
+
+// decision: approve | edit | reject | alternative
+function decideRecommendation(db, recId, body = {}) {
+  const rec = db.get('SELECT * FROM recommendations WHERE id = ?', recId);
+  if (!rec) throw new UserError('That recommendation was not found.', 404);
+  getOpenRun(db, rec.run_id);
+  if (rec.is_exception) throw new UserError('This SKU is an exception. Decide it in the Exceptions section.', 409);
+
+  let { decision } = body;
+  let action = rec.action;
+  let qty = rec.quantity;
+  let reason = null;
+  if (decision === 'edit') {
+    const q = Number(body.quantity);
+    if (!Number.isFinite(q) || q < 0 || !Number.isInteger(q)) throw new UserError('Quantity must be a whole number, 0 or more.');
+    if (q === rec.quantity) decision = 'approve';
+    else {
+      reason = requireReason(body.reason, 'changing the quantity');
+      qty = q;
+      if (q > 0 && !['REORDER', 'REORDER_IMMEDIATE'].includes(action)) action = 'REORDER';
+    }
+  } else if (decision === 'reject') {
+    reason = requireReason(body.reason, 'rejecting a recommendation');
+    action = 'REJECTED'; qty = 0;
+  } else if (decision === 'alternative') {
+    const alts = j(rec.alternatives) || [];
+    const alt = alts[Number(body.alternativeIndex)];
+    if (!alt) throw new UserError('That alternative was not found.');
+    reason = requireReason(body.reason, 'choosing an alternative');
+    action = alt.action; qty = alt.quantity;
+  } else if (decision !== 'approve') {
+    throw new UserError('Unknown decision.');
+  }
+  const statusFor = { approve: 'approved', edit: 'edited', reject: 'rejected', alternative: 'alternative' };
+  db.tx(() => {
+    db.run(`INSERT INTO decisions (run_id, recommendation_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    rec.run_id, rec.id, rec.sku_id, nowIso(), decision, action, qty, rec.quantity, decision === 'approve' ? 0 : 1, reason);
+    db.run('UPDATE recommendations SET status = ?, decided_action = ?, decided_qty = ? WHERE id = ?', statusFor[decision], action, qty, rec.id);
+  });
+  return db.get('SELECT * FROM recommendations WHERE id = ?', rec.id);
+}
+
+function approveAll(db, runId) {
+  getOpenRun(db, runId);
+  const pending = db.all("SELECT id FROM recommendations WHERE run_id = ? AND status = 'pending' AND is_exception = 0", runId);
+  for (const p of pending) decideRecommendation(db, p.id, { decision: 'approve' });
+  return pending.length;
+}
+
+// choice: rules | gemini | alternative | custom | no_order ; note always required
+function decideException(db, excId, body = {}) {
+  const exc = db.get('SELECT * FROM exceptions WHERE id = ?', excId);
+  if (!exc) throw new UserError('That exception was not found.', 404);
+  getOpenRun(db, exc.run_id);
+  const note = String(body.note || '').trim();
+  if (note.length < 3) throw new UserError('Please add a note explaining your decision. Every exception needs one.');
+  const rec = exc.recommendation_id ? db.get('SELECT * FROM recommendations WHERE id = ?', exc.recommendation_id) : null;
+
+  let action = 'NO_ORDER';
+  let qty = 0;
+  const choice = body.choice || (rec ? 'no_order' : 'acknowledge');
+  if (rec) {
+    if (choice === 'rules') {
+      if (rec.rule_action === 'EXCEPTION') throw new UserError('The rule checker has no answer for this SKU. Choose another option.');
+      action = rec.rule_action; qty = rec.rule_qty;
+    } else if (choice === 'gemini') {
+      if (!rec.llm_action || rec.llm_action === 'EXCEPTION') throw new UserError('Gemini has no answer for this SKU. Choose another option.');
+      action = rec.llm_action; qty = rec.llm_qty;
+    } else if (choice === 'alternative') {
+      const alt = (j(rec.alternatives) || [])[Number(body.alternativeIndex)];
+      if (!alt) throw new UserError('That alternative was not found.');
+      action = alt.action; qty = alt.quantity;
+    } else if (choice === 'custom') {
+      const q = Number(body.quantity);
+      if (!Number.isFinite(q) || q < 0 || !Number.isInteger(q)) throw new UserError('Quantity must be a whole number, 0 or more.');
+      qty = q; action = q > 0 ? 'REORDER' : 'NO_ORDER';
+    } else if (choice !== 'no_order') throw new UserError('Unknown choice.');
+  } else if (choice !== 'acknowledge' && choice !== 'no_order') {
+    throw new UserError('This problem is not linked to a known SKU, so it can only be acknowledged.');
+  }
+  const ruleQty = rec ? (rec.rule_action === 'EXCEPTION' ? null : rec.rule_qty) : null;
+  db.tx(() => {
+    db.run(`UPDATE exceptions SET status = 'decided', decided_at = ?, decision = ?, decision_action = ?, decision_qty = ?, note = ? WHERE id = ?`,
+      nowIso(), choice, action, qty, note, exc.id);
+    db.run(`INSERT INTO decisions (run_id, recommendation_id, exception_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
+            VALUES (?, ?, ?, ?, ?, 'exception', ?, ?, ?, ?, ?)`,
+    exc.run_id, rec ? rec.id : null, exc.id, exc.sku_id, nowIso(), action, qty, ruleQty, ruleQty === null || ruleQty !== qty ? 1 : 0, note);
+    if (rec) db.run("UPDATE recommendations SET status = 'exception_decided', decided_action = ?, decided_qty = ? WHERE id = ?", action, qty, rec.id);
+  });
+  return db.get('SELECT * FROM exceptions WHERE id = ?', exc.id);
+}
+
+const ORDER_STATUSES = ['approved', 'edited', 'alternative', 'exception_decided'];
+
+// Lines that would go on a PO right now.
+function approvedLines(db, runId) {
+  return db.all(`SELECT r.*, m.sku_json FROM recommendations r JOIN sku_metrics m ON m.run_id = r.run_id AND m.sku_id = r.sku_id
+                 WHERE r.run_id = ? AND r.status IN (${ORDER_STATUSES.map(() => '?').join(',')}) AND r.decided_qty > 0`, runId, ...ORDER_STATUSES);
+}
+
+function gateStatus(db, runId) {
+  const open = db.get("SELECT COUNT(*) n FROM exceptions WHERE run_id = ? AND status = 'open'", runId).n;
+  const undecided = db.get("SELECT COUNT(*) n FROM recommendations WHERE run_id = ? AND status = 'pending'", runId).n;
+  return { open_exceptions: open, undecided_lines: undecided, approved_lines: approvedLines(db, runId).length, can_create: open === 0 };
+}
+
+function createDraftPOs(db, cfg, runId) {
+  const run = getOpenRun(db, runId);
+  const gate = gateStatus(db, runId);
+  if (gate.open_exceptions > 0) {
+    throw new UserError(`${gate.open_exceptions} exception(s) still need a decision. Draft POs can only be created when every exception is decided.`, 409);
+  }
+  const lines = approvedLines(db, runId);
+  if (!lines.length) throw new UserError('There are no approved lines with a quantity above zero, so there is nothing to order.', 409);
+
+  const groupBy = cfg.settings.purchase_orders?.group_by || 'Distributor_ID';
+  const distNames = new Map();
+  try {
+    const { parseCsv } = require('./util');
+    const p = path.join(cfg.dataFolder, 'distributor_master.csv');
+    for (const r of parseCsv(fs.readFileSync(p, 'utf8')).rows) distNames.set(String(r.Distributor_ID).trim().toUpperCase(), String(r.Distributor_Name).trim());
+  } catch { /* names are optional */ }
+
+  const poDate = run.run_date;
+  const createdAt = nowIso();
+  const groups = new Map();
+  for (const l of lines) {
+    const sku = JSON.parse(l.sku_json);
+    const party = String(sku[groupBy] ?? '(none)').trim() || '(none)';
+    if (!groups.has(party)) groups.set(party, []);
+    groups.get(party).push({ l, sku });
+  }
+  const fileName = `draft_po_run${runId}_${poDate}.csv`;
+  const rows = [];
+  db.tx(() => {
+    db.run('DELETE FROM draft_pos WHERE run_id = ?', runId);
+    let n = 0;
+    for (const [party, items] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
+      n++;
+      const poNumber = `DPO-${runId}-${String(n).padStart(3, '0')}`;
+      const partyName = groupBy === 'Distributor_ID' ? (distNames.get(party) || party) : party;
+      for (const { l, sku } of items) {
+        db.run(`INSERT INTO draft_pos (run_id, po_number, party_id, party_name, po_date, sku_id, item_name, quantity, unit, status, file_name, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+        runId, poNumber, party, partyName, poDate, l.sku_id, sku.SKU_Name, l.decided_qty, sku.Unit_of_Measure || '', fileName, createdAt);
+        rows.push([poNumber, poDate, partyName, party, l.sku_id, sku.SKU_Name, l.decided_qty, sku.Unit_of_Measure || '', 'draft']);
+      }
+    }
+    db.run("UPDATE runs SET status = 'po_created' WHERE id = ?", runId);
+    db.run('UPDATE review_sessions SET ended_at = COALESCE(ended_at, ?) WHERE run_id = ?', createdAt, runId);
+  });
+  fs.mkdirSync(cfg.exportFolder, { recursive: true });
+  const csv = toCsv(['Purchase Order Number', 'Purchase Order Date', 'Vendor Name', 'Vendor ID', 'SKU', 'Item Name', 'Quantity', 'Unit', 'Status'], rows);
+  fs.writeFileSync(path.join(cfg.exportFolder, fileName), csv);
+  return { fileName, poCount: groups.size, lineCount: rows.length };
+}
+
+// ---- Review time ----
+function startReview(db, runId) {
+  const t = nowIso();
+  return Number(db.run('INSERT INTO review_sessions (run_id, started_at, last_seen_at) VALUES (?, ?, ?)', runId, t, t).lastInsertRowid);
+}
+
+function pingReview(db, sessionId) {
+  const s = db.get('SELECT * FROM review_sessions WHERE id = ?', sessionId);
+  if (!s || s.ended_at) return null;
+  const t = new Date();
+  // Count time only while the page is in use (gaps over 5 minutes count as a break).
+  const gap = (t - new Date(s.last_seen_at)) / 1000;
+  const add = gap <= 300 ? gap : 0;
+  db.run('UPDATE review_sessions SET last_seen_at = ?, seconds = seconds + ? WHERE id = ?', t.toISOString(), add, sessionId);
+  return db.get('SELECT * FROM review_sessions WHERE id = ?', sessionId);
+}
+
+module.exports = {
+  UserError, decideRecommendation, approveAll, decideException, createDraftPOs, gateStatus, approvedLines, startReview, pingReview,
+};

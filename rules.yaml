@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# Raghav's planning rules
+# ---------------------------------------------------------------------------
+# Edit the numbers below to change how recommendations are made.
+# No code changes are needed. Changes apply from the next run.
+# Lines starting with "#" are notes and are ignored.
+# Items marked "TO CONFIRM" are defaults that still need Raghav's sign-off.
+# ---------------------------------------------------------------------------
+
+# Which average counts as "average weekly sales" in the stock-cover checks.
+# Options: avg_12w (12-week average) or avg_4w (4-week average).   TO CONFIRM
+average_weekly_sales: avg_12w
+
+# Rule 1 - High demand
+high_demand:
+  enabled: true
+  # Flag when the 4-week average is more than this much above the 12-week average.
+  # 0.20 means "more than 20% above".
+  above_12w_average_by: 0.20
+  # Reorder this many times the standard reorder quantity.
+  reorder_multiplier: 1.5
+  # false = compare raw sales (festival uplift NOT applied here).        TO CONFIRM
+  apply_festival_uplift: false
+
+# Rule 2 - Stockout risk: stock below this many weeks of average weekly sales.
+stockout_risk:
+  enabled: true
+  min_weeks_of_cover: 6
+
+# Rule 3 - Overstock risk: stock above this many weeks of average weekly sales.
+overstock_risk:
+  enabled: true
+  max_weeks_of_cover: 14
+
+# Rule 4 - Festival uplift (festival months come from calendar.csv, based on the run date)
+festival_uplift:
+  enabled: true
+  # Average weekly sales are multiplied by this before the stock-cover checks.  TO CONFIRM
+  multiplier: 1.25
+
+# Rule 5 - Perishables use tighter limits instead of the ones above.
+perishables:
+  enabled: true
+  perishability_value: High
+  min_weeks_of_cover: 3
+  max_weeks_of_cover: 4
+
+# What to do for each combination of flags.                              TO CONFIRM
+# action: REORDER_IMMEDIATE, REORDER, PAUSE, NO_ACTION or EXCEPTION
+# quantity_multiplier: times the SKU's Standard_Reorder_Qty (0 = order nothing)
+flag_combinations:
+  - flags: [STOCKOUT_RISK, HIGH_DEMAND]
+    action: REORDER_IMMEDIATE
+    quantity_multiplier: 1.5
+  - flags: [STOCKOUT_RISK]
+    action: REORDER_IMMEDIATE
+    quantity_multiplier: 1.0
+  - flags: [HIGH_DEMAND]
+    action: REORDER
+    quantity_multiplier: 1.5
+  - flags: [OVERSTOCK_RISK]
+    action: PAUSE
+    quantity_multiplier: 0
+  - flags: [OVERSTOCK_RISK, HIGH_DEMAND]
+    action: EXCEPTION
+    quantity_multiplier: 0
+  - flags: []
+    action: NO_ACTION
+    quantity_multiplier: 0
+# Any combination not listed above becomes a CONFLICTING_FLAGS exception for Raghav.
+
+# Exceptions - these always go to Raghav and are never auto-recommended.
+exceptions:
+  # NEW_LAUNCH: fewer than this many weeks of sales history.
+  new_launch_min_weeks: 12
+  # SUDDEN_SWING: latest week is more than this far from the 4-week average.
+  # 0.40 means 40%.                                                      TO CONFIRM
+  sudden_swing_threshold: 0.40
+  # UNUSUAL_DISTRIBUTOR: the SKU's distributor status is anything other than these.
+  active_distributor_statuses: [Active]
+  # Only used if a distributor-level sales file (distributor_sales.csv) is provided:
+  # a distributor whose latest week moves more than this from its 4-week average.
+  distributor_swing_threshold: 0.50

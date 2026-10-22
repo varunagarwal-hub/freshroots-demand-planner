@@ -1,0 +1,7 @@
+node_modules/
+.env
+freshroots.db
+freshroots.db-*
+exports/
+rules.yaml.bak
+.claude/

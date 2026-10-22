@@ -1,0 +1,20 @@
+{
+  "name": "freshroots-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Freshroots demand planning assistant",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
+  },
+  "dependencies": {
+    "@google/genai": "^2.30.0",
+    "express": "^4.22.3",
+    "yaml": "^2.9.1"
+  }
+}

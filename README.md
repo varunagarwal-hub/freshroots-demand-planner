@@ -1,0 +1,156 @@
+# Freshroots Demand Planner
+
+A small app that runs on your own computer. Twice a week it reads the SAP export, cleans
+the data, works out the numbers for every SKU, applies Raghav's rules (with Gemini as a
+second opinion), and shows Raghav a review page. Only the lines he approves become draft
+purchase orders, which procurement imports into Zoho Inventory. **The app never places
+an order itself.**
+
+Everything is free: Node.js, three small open-source packages, and Gemini's free tier.
+
+---
+
+## 1. Start the app
+
+**Windows:** double-click **`start.bat`**.
+**Mac:** double-click **`start.command`** (or run `start.sh` from Terminal).
+
+The first time, it installs what it needs (Node.js if missing, then the app's packages).
+This takes a minute or two and needs the internet. After that it starts in a few seconds,
+and your browser opens at **http://localhost:8420**.
+
+Keep the black window open while you use the app. Closing it stops the app.
+Automatic runs only happen while the app is open.
+
+> If Windows asks "Do you want to allow this app?" the first time, click **Allow**. The app
+> only listens on your own computer, not on the network.
+
+## 2. Add your free Gemini key (optional, but recommended)
+
+1. Go to **https://aistudio.google.com/apikey** and sign in with a Google account.
+2. Click **Create API key** and copy it.
+3. Open the file **`.env`** in this folder with Notepad (Mac: TextEdit). It is created
+   the first time you start the app. If you can't see it, it may be hidden: on Windows,
+   turn on "Hidden items" in File Explorer's View menu.
+4. Paste the key after `GEMINI_API_KEY=` and save. Example: `GEMINI_API_KEY=AIzaSy...`
+
+No restart is needed; the next run uses it. Without a key the app still works using the
+rule checker only, and shows the red **"AI unavailable – rules only"** badge.
+
+To change the Gemini model, edit `GEMINI_MODEL=` in the same file (default
+`gemini-flash-latest`, which always points to Google's current free Flash model; Google retires older model names over time).
+
+**How the app stays within the free limits:** it sends 25 SKUs per request, waits a few
+seconds between requests, waits and retries when Google says "too many requests", and
+saves every answer so the same data is never sent twice.
+
+## 3. Using it (for Raghav)
+
+| Page | What it is for |
+|---|---|
+| **Review** | The main page. A cleaning summary at the top, then every SKU with its numbers, a 12-week trend line, flags and the recommended action. Click a row for full details, Gemini's reason next to the rule checker's, and the alternatives. Approve, change the quantity, or reject. |
+| **Exceptions** | Items the system will not decide on its own (new launches, conflicting flags, sudden swings, unusual distributors, data problems, Gemini disagreeing with the rules). Each card says why you are needed. Pick an option and write a note. |
+| **Draft POs** | When every exception is decided, click **Create draft POs**. Only approved lines are included, grouped by distributor. Download the CSV and send it to procurement for import into Zoho. Decisions for that run are then locked. |
+| **Run history** | Every past run, with its full cleaning log. |
+| **Metrics** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
+| **Rules** | The current rules in plain words, the "to confirm with Raghav" list, and an editor for `rules.yaml`. |
+
+**Overrides need a reason.** Changing a quantity, rejecting, or choosing an alternative
+cannot be saved without a short reason. These reasons record the judgment that the
+rules don't cover.
+
+**Keyboard shortcuts on the Review page:** `J`/`K` (or ↓/↑) next/previous row,
+`Enter` details, `A` approve, `E` change quantity, `R` reject, `Esc` close,
+`/` search, `?` list of shortcuts. `G` then `R`, `X`, `P` or `M` jumps to Review,
+Exceptions, POs or Metrics.
+
+**Run now:** the button at the top right runs immediately. Scheduled runs happen Monday
+and Thursday at 07:00 (change in `settings.yaml`).
+
+## 4. Using the real SAP export
+
+Put the five export files in **`data/sap_export/`**, replacing the sample ones. They must keep
+the same names and column headings:
+
+`weekly_sales.csv`, `sku_master.csv`, `distributor_master.csv`, `current_inventory.csv`, `calendar.csv`
+
+If a file is missing or has the wrong columns, the run stops with a plain message saying
+which file and column. Other problems (duplicates, negative or blank sales, missing weeks,
+unknown IDs, untidy IDs, stock data older than 7 days) are fixed and logged, or sent to
+Raghav as a `DATA_ISSUE` exception when they can't be fixed safely.
+
+Later, a `distributor_sales.csv` file (`SKU_ID, Distributor_ID, Week, Units_Sold`) can be
+added to the same folder. The app will then also flag distributors whose latest week
+swings sharply. Without it, only inactive or unknown distributors are flagged.
+
+## 5. Changing Raghav's rules (`rules.yaml`)
+
+Open **`rules.yaml`** in Notepad, or use the editor on the **Rules** page. Only change the
+numbers and words after the colons. Every line has a note above it explaining what it does.
+Changes apply from the next run. The Rules page refuses to save a file with a mistake in it,
+and keeps the previous version as `rules.yaml.bak`.
+
+Examples:
+- Stockout limit from 6 to 5 weeks: `min_weeks_of_cover: 6` → `5` under `stockout_risk`.
+- Festival uplift from 25% to 30%: `multiplier: 1.25` → `1.30` under `festival_uplift`.
+- High-demand reorder from 1.5× to 2×: change `quantity_multiplier` for the
+  `[STOCKOUT_RISK, HIGH_DEMAND]` and `[HIGH_DEMAND]` lines under `flag_combinations`.
+
+App settings (schedule days and time, batch size, stock-age limit, PO grouping, baseline,
+kill-criteria limits) are in **`settings.yaml`**. Changes to the schedule apply after the
+app is restarted; the rest apply from the next run.
+
+## 6. To confirm with Raghav
+
+The brief left these open. They are set to sensible defaults, marked `TO CONFIRM` in
+`rules.yaml`, and each can be changed there without touching code:
+
+1. **"Average weekly sales" means the 12-week average.** (`average_weekly_sales: avg_12w`)
+2. **Festival uplift** multiplies average weekly sales by 1.25 for the weeks-of-cover
+   checks only. (`festival_uplift.multiplier`)
+3. **The high-demand check compares raw sales**, with no festival uplift.
+   (`high_demand.apply_festival_uplift: false`)
+4. **How flags combine:**
+
+   | Flags | Action |
+   |---|---|
+   | Stockout risk + high demand | Reorder immediately, 1.5× |
+   | Stockout risk only | Reorder immediately, 1× |
+   | High demand only | Reorder, 1.5× |
+   | Overstock only | Pause (quantity 0) |
+   | Overstock + high demand | Exception for Raghav |
+   | No flags | No action |
+
+5. **Sudden swing:** the latest week more than 40% away from the 4-week average is an
+   exception. (`exceptions.sudden_swing_threshold: 0.40`)
+
+Also worth confirming (data cleaning, in `settings.yaml` and the cleaning defaults):
+stock data older than **7 days** is treated as out of date, and unknown SKU IDs and
+out-of-date stock always go to Raghav rather than being fixed automatically when Gemini
+is unavailable.
+
+## 7. Where things are kept
+
+| What | Where |
+|---|---|
+| All runs, cleaning changes, numbers, recommendations, decisions, override reasons, review times | `freshroots.db` (one SQLite database file; back it up by copying it) |
+| Draft PO files for Zoho | `exports/` |
+| Rules | `rules.yaml` |
+| App settings | `settings.yaml` |
+| Gemini key and model | `.env` |
+| Sample data / dirty test data | `data/sap_export/`, `data/test_dirty/` |
+
+## 8. Tests
+
+The acceptance tests from the brief are in `tests/`. To run them, open a terminal in this
+folder and type `npm test`. You don't need them for everyday use. The dirty test data can
+be rebuilt with `node scripts/make_dirty_data.js`.
+
+## 9. If something goes wrong
+
+- **The browser didn't open:** go to http://localhost:8420 yourself.
+- **"The app could not be reached":** the black window was closed. Double-click the start file again.
+- **"AI unavailable – rules only":** no key in `.env`, the key is wrong, or the free daily
+  limit was reached. Hover over the badge to see which. The recommendations are still
+  correct; they come from the rule checker.
+- **A run failed:** Run history shows the reason in plain words (usually a missing file or column).

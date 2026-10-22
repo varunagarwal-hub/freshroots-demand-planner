@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------------------
+# App settings (how the app runs). Raghav's planning rules are in rules.yaml.
+# ---------------------------------------------------------------------------
+
+# Automatic runs while the app is open.
+schedule:
+  enabled: true
+  days: [mon, thu]          # mon tue wed thu fri sat sun
+  time: "07:00"             # 24-hour clock, this computer's time zone
+
+data:
+  # Folder with the SAP export files (weekly_sales.csv, sku_master.csv, ...).
+  folder: data/sap_export
+  # Inventory older than this many days (on the run date) is flagged as out of date.
+  inventory_max_age_days: 7
+
+ai:
+  # How many SKUs go into one Gemini request.
+  batch_size: 25
+  # Pause between Gemini requests (free tier allows only a few per minute).
+  seconds_between_calls: 4
+  # How many times to wait and retry when Gemini says "too many requests".
+  rate_limit_retries: 3
+  # Most cleaning problems sent to Gemini in one request.
+  cleaning_problems_per_request: 300
+
+purchase_orders:
+  # Draft POs are grouped by this sku_master.csv column (one PO per value).
+  group_by: Distributor_ID
+  export_folder: exports
+
+# Quarterly baseline before this system (in rupees). Shown as a shaded band.
+baseline:
+  stockout_lost_sales_per_quarter: [1800000, 2200000]
+  writeoffs_per_quarter: [1000000, 1200000]
+
+# Kill-criteria warnings. A banner appears when a metric crosses its limit
+# for the given number of reviewed runs in a row.
+# metric options: override_rate, mismatch_rate, exception_rate,
+#                 review_minutes, data_age_days
+kill_criteria:
+  - metric: override_rate
+    above: 0.40
+    runs_in_a_row: 3
+    message: "Raghav is overriding more than 40% of recommendations. The rules may need updating."
+  - metric: mismatch_rate
+    above: 0.20
+    runs_in_a_row: 3
+    message: "Gemini disagrees with the rule checker on more than 20% of SKUs."
+  - metric: review_minutes
+    above: 120
+    runs_in_a_row: 2
+    message: "Reviews are taking more than 2 hours. The system may not be saving time."
+  - metric: data_age_days
+    above: 7
+    runs_in_a_row: 2
+    message: "Decisions are being made on data older than a week."
