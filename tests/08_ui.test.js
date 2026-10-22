@@ -13,8 +13,8 @@ test('uses only the allowed free libraries from a CDN, with no build step', () =
   const html = read('index.html');
   assert.match(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/gsap\/3\.12\.5\/gsap\.min\.js/);
   assert.match(html, /cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.1/);
-  // One free Google Font family: IBM Plex (Sans for text, Mono for figures).
-  assert.match(html, /fonts\.googleapis\.com\/css2\?family=IBM\+Plex\+Mono[^"]*family=IBM\+Plex\+Sans/);
+  // Free Google Fonts: Geist for text, Geist Mono for figures, Instrument Serif for headings.
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=Geist:[^"]*family=Geist\+Mono[^"]*family=Instrument\+Serif/);
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(scripts.filter(s => !s.startsWith('https://')), ['app.js']);
 });

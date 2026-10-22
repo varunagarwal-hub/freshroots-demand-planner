@@ -48,11 +48,11 @@ saves every answer so the same data is never sent twice.
 
 | Page | What it is for |
 |---|---|
-| **Review** | The main page. A cleaning summary at the top, then every SKU with its numbers, a 12-week trend line, flags and the recommended action. Click a row for full details, Gemini's reason next to the rule checker's, and the alternatives. Approve, change the quantity, or reject. |
+| **Review** | The main page. A run brief at the top (what needs ordering, pausing or deciding, and how much is reviewed), a cleaning summary, then every SKU with its numbers, a 12-week trend line, flags and the recommended action. Click a row for full details, Gemini's reason next to the rule checker's, and the alternatives. Approve, change the quantity, or reject. |
 | **Exceptions** | Items the system will not decide on its own (new launches, conflicting flags, sudden swings, unusual distributors, data problems, Gemini disagreeing with the rules). Each card says why you are needed. Pick an option and write a note. |
-| **Draft POs** | When every exception is decided, click **Create draft POs**. Only approved lines are included, grouped by distributor. Download the CSV and send it to procurement for import into Zoho. Decisions for that run are then locked. |
-| **Run history** | Every past run, with its full cleaning log. |
-| **Metrics** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
+| **Purchase orders** | When every exception is decided, click **Create purchase orders**. Only approved lines are included, grouped by distributor. Download the CSV and send it to procurement for import into Zoho. Decisions for that run are then locked. |
+| **Runs & data** | Upload the SAP export files (drag and drop), and see every past run with its full cleaning log. |
+| **Performance** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
 | **Rules** | The current rules in plain words, the "to confirm with Raghav" list, and an editor for `rules.yaml`. |
 
 **Overrides need a reason.** Changing a quantity, rejecting, or choosing an alternative
@@ -62,7 +62,7 @@ rules don't cover.
 **Keyboard shortcuts on the Review page:** `J`/`K` (or ↓/↑) next/previous row,
 `Enter` details, `A` approve, `E` change quantity, `R` reject, `Esc` close,
 `/` search, `?` list of shortcuts. `G` then `R`, `X`, `P` or `M` jumps to Review,
-Exceptions, POs or Metrics.
+Exceptions, POs or Performance. `Ctrl K` (anywhere) searches pages, SKUs and actions.
 
 **Run now:** the button at the top right runs immediately. Scheduled runs happen Monday
 and Thursday at 07:00 (change in `settings.yaml`).
@@ -165,7 +165,7 @@ Raghav can use it from any browser. Differences from the version on your compute
 |---|---|---|
 | Sign-in | None | One shared password (APP_PASSWORD) |
 | Database | `freshroots.db` file | Neon Postgres database "freshroots-demand-planner" |
-| SAP export files | `data/sap_export/` folder | **Run history > Upload files** (until then the built-in sample files are used) |
+| SAP export files | `data/sap_export/` folder | **Runs & data > drop the files on the upload box** (until then the built-in sample files are used) |
 | Rules | `rules.yaml` file or Rules page | Rules page (saved in the database) |
 | Schedule | While the app is open, from `settings.yaml` | Vercel Cron, Monday and Thursday 07:00 India time (`vercel.json`, written in UTC: `30 1 * * 1,4`) |
 | Draft PO file | `exports/` folder and Download button | Download button |
@@ -195,3 +195,21 @@ npx vercel deploy --prod
 **Vercel plan.** Vercel's free (Hobby) plan is for personal, non-commercial use. Ongoing
 company use is meant for the paid Pro plan. The function limit (5 minutes per request) is
 the same on both, and the app is built to work within it.
+
+## 11. Still to connect (from the components map)
+
+The planning loop works end to end today: export in, cleaning, rules + Gemini, Raghav's
+review, draft POs out. These links are still manual or missing:
+
+| Part | Today | To make it automatic |
+|---|---|---|
+| SAP export in | Someone uploads the 5 CSV files on **Runs & data** (or puts them in `data/sap_export/` on the computer version) | A scheduled SAP job that drops the files where the app can fetch them (shared drive, SFTP or email-to-storage). Needs SAP / IT access. |
+| Zoho Inventory out | Procurement imports the downloaded CSV by hand | Zoho Inventory API connection (needs a Zoho API client and an owner on the Zoho side). The CSV can stay as a fallback. |
+| Distributor sell-through | Not used | `distributor_sales.csv` from distributors would sharpen forecasts; not in the brief's export yet. |
+| Notifications | Raghav opens the site | Email or WhatsApp message when a run is ready or a kill-criteria warning appears (needs a sending service). |
+| Business results | Monthly stockout and write-off figures typed or uploaded on **Performance** | A monthly finance export in the same CSV format. |
+| Sign-in | One shared password | Individual accounts (so each decision records who made it) if more people than Raghav will review. |
+| Hosting | Vercel Hobby plan, *.vercel.app address | Vercel Pro for company use, and a company address such as planner.freshroots.in. |
+| Backups | Neon keeps a short restore window on the free plan | Turn on a longer history or a weekly database export. |
+| Rules to confirm | Defaults in `rules.yaml` | Raghav confirms the list in section 6 (also shown on the **Rules** page). |
+| Gemini limits | Free tier is enough for 15–50 SKUs | At ~400 SKUs a run makes many more calls; expect slower runs or a paid Gemini key. |

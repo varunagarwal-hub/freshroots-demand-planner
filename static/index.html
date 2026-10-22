@@ -4,69 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Freshroots Demand Planner</title>
+  <meta name="theme-color" content="#0b2b22">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230F4C3A'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' fill='white' text-anchor='middle'%3EFR%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <aside class="side" aria-label="Main navigation">
+      <a class="logo" href="#/review" aria-label="Freshroots Demand Planner, home">
+        <img class="logo-mark" src="logo.svg" alt="" width="36" height="36">
+        <span class="wm"><span class="wordmark">fresh<i>roots</i></span><span class="logo-tag" style="display:block">Demand planning</span></span>
+      </a>
+      <nav class="nav" id="nav">
+        <span class="nav-ink" id="nav-ink" aria-hidden="true"></span>
+        <div class="nav-label">Plan</div>
+        <a href="#/review" data-route="review" title="Review"><span class="ico" data-icon="review"></span><span class="txt">Review</span></a>
+        <a href="#/exceptions" data-route="exceptions" title="Exceptions"><span class="ico" data-icon="flag"></span><span class="txt">Exceptions</span><span class="count" id="nav-exc" hidden></span></a>
+        <a href="#/pos" data-route="pos" title="Purchase orders"><span class="ico" data-icon="doc"></span><span class="txt">Purchase orders</span></a>
+        <div class="nav-label">Understand</div>
+        <a href="#/runs" data-route="runs" title="Runs and data"><span class="ico" data-icon="layers"></span><span class="txt">Runs &amp; data</span></a>
+        <a href="#/metrics" data-route="metrics" title="Performance"><span class="ico" data-icon="chart"></span><span class="txt">Performance</span></a>
+        <div class="nav-label">Configure</div>
+        <a href="#/rules" data-route="rules" title="Rules"><span class="ico" data-icon="sliders"></span><span class="txt">Rules</span></a>
+      </nav>
+      <div class="side-foot">
+        <div class="next-run" id="next-run"></div>
+        <div class="who">
+          <div class="avatar" aria-hidden="true">PT</div>
+          <div class="meta"><b>Planning team</b><span id="side-mode">Freshroots</span></div>
+          <button class="side-btn" id="shortcuts-btn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><span class="ico" data-icon="keyboard"></span></button>
+          <button class="side-btn" id="signout-btn" type="button" title="Sign out" aria-label="Sign out" hidden><span class="ico" data-icon="logout"></span></button>
+        </div>
+      </div>
+    </aside>
 
-  <header class="masthead">
-    <div class="wrap">
-      <div class="mast-top">
-        <a class="logo" href="#/review" aria-label="Freshroots Demand Planner, home">
-          <span class="logo-mark" aria-hidden="true">FR</span>
-          <span class="logo-name">Freshroots</span>
-          <span class="logo-div" aria-hidden="true"></span>
-          <span class="logo-sub">Demand Planning</span>
-        </a>
-        <div class="mast-right">
-          <div class="mast-note" id="mast-note"></div>
-          <div class="user-menu">
-            <button class="text-btn" id="shortcuts-btn" type="button" title="Keyboard shortcuts (?)"><span class="ico" data-icon="keyboard"></span><span class="sr-only">Keyboard shortcuts</span></button>
-            <button class="text-btn" id="signout-btn" type="button" hidden>Sign out</button>
-          </div>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-in">
+          <div class="crumbs"><span>Freshroots</span><span class="sep">/</span><b id="crumb">Review</b></div>
+          <button class="cmd-trigger" id="cmd-trigger" type="button" aria-label="Search pages and SKUs (Ctrl+K)">
+            <span class="ico" data-icon="search"></span><span class="grow">Search SKUs, pages, actions…</span><kbd>Ctrl K</kbd>
+          </button>
+          <span class="run-pill" id="run-pill" hidden></span>
           <button class="btn btn-primary" id="run-now" type="button"><span class="ico" data-icon="play"></span>Run now</button>
         </div>
-      </div>
-      <nav class="tabs" id="tabs" aria-label="Sections">
-        <a class="tab" href="#/review" data-route="review">Review</a>
-        <a class="tab" href="#/exceptions" data-route="exceptions">Exceptions<span class="count" id="nav-exc" hidden></span></a>
-        <a class="tab" href="#/pos" data-route="pos">Draft purchase orders</a>
-        <a class="tab" href="#/runs" data-route="runs">Runs &amp; data</a>
-        <a class="tab" href="#/metrics" data-route="metrics">Metrics</a>
-        <a class="tab" href="#/rules" data-route="rules">Rules</a>
-        <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
-      </nav>
-    </div>
-  </header>
+      </header>
 
-  <section class="page-head">
-    <div class="wrap">
-      <div class="row">
-        <div>
-          <div class="caps" id="page-eyebrow">&nbsp;</div>
-          <h1 class="page-title"><span class="line-mask"><span id="page-title">Review</span></span></h1>
-          <div class="meta-line" id="meta-line" aria-live="polite"></div>
+      <main class="content" id="main" tabindex="-1">
+        <div class="page-hero">
+          <div>
+            <div class="eyebrow" id="page-eyebrow">&nbsp;</div>
+            <h1 class="page-title"><span class="mask"><span id="page-title">Review</span></span></h1>
+            <div class="chips" id="meta-line" aria-live="polite"></div>
+          </div>
+          <div class="hero-actions"><select class="select" id="run-picker" aria-label="Choose which run to view" hidden></select></div>
         </div>
-        <div class="head-actions">
-          <select class="run-select" id="run-picker" aria-label="Choose which run to view" hidden></select>
-        </div>
-      </div>
+        <div id="warnings" class="warnings" aria-live="polite"></div>
+        <div id="page"></div>
+      </main>
     </div>
-  </section>
+  </div>
 
-  <div class="wrap"><div id="warnings" class="warnings" aria-live="polite"></div></div>
-  <main id="main" tabindex="-1">
-    <div class="wrap" id="page"></div>
-  </main>
-
-  <div class="drawer-backdrop" id="panel-backdrop" hidden></div>
+  <div class="scrim" id="panel-backdrop" hidden></div>
   <aside class="drawer" id="side-panel" aria-label="SKU details" role="dialog" aria-modal="false" hidden></aside>
 
-  <div class="modal-backdrop" id="modal" hidden>
+  <div class="palette-scrim" id="palette" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-in"><span class="ico" data-icon="search"></span><input id="palette-input" type="text" placeholder="Search SKUs, pages and actions" autocomplete="off" aria-label="Search"><kbd>Esc</kbd></div>
+      <div class="palette-list" id="palette-list" role="listbox"></div>
+      <div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <div class="modal-scrim" id="modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head"><h2 id="modal-title"></h2><button class="icon-btn" id="modal-close" type="button" aria-label="Close"><span class="ico" data-icon="x"></span></button></div>
       <div class="modal-body" id="modal-body"></div>
