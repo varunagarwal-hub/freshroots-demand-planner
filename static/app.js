@@ -785,6 +785,7 @@
           <button class="btn btn-reject" type="button" data-action="panel-reject">${icon('x')}Reject <kbd>R</kbd></button>
         </div>
       </div>`}`;
+    if (window.gsap) { gsap.killTweensOf(panel); gsap.set(panel, { clearProps: 'transform,opacity' }); }
     const wasHidden = panel.hidden;
     panel.hidden = false;
     $('#panel-backdrop').hidden = false;
@@ -798,7 +799,8 @@
     const panel = $('#side-panel');
     if (panel.hidden) return;
     S.panelRecId = null;
-    Motion.panelOut(panel, () => { panel.hidden = true; panel.innerHTML = ''; if (S.panelChart) { S.panelChart.destroy(); S.panelChart = null; } });
+    // The panel may be reopened before the close animation ends; leave it open then.
+    Motion.panelOut(panel, () => { if (S.panelRecId) return; panel.hidden = true; panel.innerHTML = ''; if (S.panelChart) { S.panelChart.destroy(); S.panelChart = null; } });
     $('#panel-backdrop').hidden = true;
     const tr = $('#rec-table tr.selected');
     if (tr) tr.focus({ preventScroll: true });
