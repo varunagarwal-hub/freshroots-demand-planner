@@ -9,50 +9,21 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // A few line icons, used sparingly.
   const ICONS = {
-    review: '<path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/>',
-    exception: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
-    po: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
-    history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    rules: '<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>',
     play: '<path d="M7 5l12 7-12 7z"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
     alert: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
     down: '<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>',
-    up: '<path d="M12 16V4M6 9l6-6 6 6M5 20h14"/>',
-    arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-    arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-    pause: '<path d="M9 5v14M15 5v14"/>',
-    bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
-    cart: '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
-    minus: '<path d="M6 12h12"/>',
-    clean: '<path d="M4 20h16M7 16l9-12 3 2-9 12H7z"/>',
-    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
-    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-    cpu: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
-    inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
-    logout: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
-    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6.5 6.5 0 0 0-2.5-5"/>',
-    box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
-    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-    shield: '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
-    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
-    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
-    sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
-    truck: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
-  const icon = (name) => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg></span>`;
+  const icon = (name) => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg></span>`;
   const hydrateIcons = (root = document) => $$('[data-icon]', root).forEach(el => { el.outerHTML = icon(el.dataset.icon); });
 
   // Formatting
@@ -74,56 +45,59 @@
       const d = new Date(s.length === 10 ? s + 'T00:00:00' : s);
       return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     },
+    dateLong: (s) => (s ? new Date(s.length === 10 ? s + 'T00:00:00' : s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '–'),
     dateShort: (s) => (s ? new Date(s.length === 10 ? s + 'T00:00:00' : s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '–'),
     dateTime: (s) => (s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'),
   };
 
   const ACTION_TEXT = { REORDER_IMMEDIATE: 'Reorder now', REORDER: 'Reorder', PAUSE: 'Pause order', NO_ACTION: 'No action', EXCEPTION: 'Needs decision', REJECTED: 'Rejected', NO_ORDER: 'No order' };
-  const ACTION_STYLE = { REORDER_IMMEDIATE: ['urgent', 'bolt'], REORDER: ['reorder', 'cart'], PAUSE: ['pause', 'pause'], NO_ACTION: ['', 'minus'], EXCEPTION: ['', 'alert'], REJECTED: ['urgent', 'x'], NO_ORDER: ['', 'minus'] };
   const FLAG_TEXT = { STOCKOUT_RISK: 'Stockout risk', OVERSTOCK_RISK: 'Overstock', HIGH_DEMAND: 'High demand' };
-  const FLAG_ICON = { STOCKOUT_RISK: 'arrowDown', OVERSTOCK_RISK: 'arrowUp', HIGH_DEMAND: 'trend' };
   const EXC_INFO = {
-    DATA_ISSUE: { title: 'Data issues', why: 'Part of the data for these items had a problem that could not be fixed safely without you.', icon: 'clean' },
-    LLM_RULE_MISMATCH: { title: 'Gemini and rules disagree', why: 'Gemini and the rule checker gave different answers. Check which one is right.', icon: 'cpu' },
-    CONFLICTING_FLAGS: { title: 'Conflicting flags', why: 'The rules point in opposite directions, for example overstock and high demand together.', icon: 'sliders' },
-    UNUSUAL_DISTRIBUTOR: { title: 'Unusual distributor', why: 'The distributor is inactive, unknown, or behaving unusually.', icon: 'truck' },
-    SUDDEN_SWING: { title: 'Sudden sales swing', why: "The latest week's sales moved sharply away from the recent average.", icon: 'trend' },
-    NEW_LAUNCH: { title: 'New launches', why: 'There is not enough sales history yet for the rules to be reliable.', icon: 'sparkle' },
+    DATA_ISSUE: { title: 'Data issues', why: 'Part of the data for these items had a problem that could not be fixed safely without you.' },
+    LLM_RULE_MISMATCH: { title: 'Gemini and the rules disagree', why: 'Gemini and the rule checker gave different answers. Decide which one is right.' },
+    CONFLICTING_FLAGS: { title: 'Conflicting flags', why: 'The rules point in opposite directions, for example overstock and high demand together.' },
+    UNUSUAL_DISTRIBUTOR: { title: 'Unusual distributor', why: 'The distributor is inactive, unknown, or behaving unusually.' },
+    SUDDEN_SWING: { title: 'Sudden sales swing', why: "The latest week's sales moved sharply away from the recent average." },
+    NEW_LAUNCH: { title: 'New launches', why: 'There is not enough sales history yet for the rules to be reliable.' },
   };
   const EXC_ORDER = Object.keys(EXC_INFO);
   const STATUS = {
-    pending: { cls: 'pending', text: 'Pending' },
-    approved: { cls: 'approved', text: 'Approved' },
-    edited: { cls: 'override', text: 'Quantity changed' },
-    alternative: { cls: 'override', text: 'Alternative chosen' },
-    rejected: { cls: 'rejected', text: 'Rejected' },
-    exception_open: { cls: 'exception', text: 'Needs decision' },
-    exception_decided: { cls: 'approved', text: 'Decided' },
+    pending: ['muted', 'm-none', 'Pending'],
+    approved: ['green', 'm-green', 'Approved'],
+    edited: ['blue', 'm-blue', 'Quantity changed'],
+    alternative: ['blue', 'm-blue', 'Alternative chosen'],
+    rejected: ['red', 'm-red', 'Rejected'],
+    exception_open: ['violet', 'm-violet', 'Needs decision'],
+    exception_decided: ['green', 'm-green', 'Decided'],
   };
   // Categorical series colours (fixed order, never cycled) for charts with several series.
   const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
-  const MIX = { stockout: '#b0413a', overstock: '#d29a1c', demand: '#2a5ba5', exception: '#6447a6', none: '#c9cfca' };
+  const MIX = { stockout: '#a3352b', overstock: '#c98a14', demand: '#2f5d9e', exception: '#5d4a9f', none: '#c9c6bc' };
 
-  const flagChip = (f) => `<span class="flag flag-${f}">${icon(FLAG_ICON[f])}${FLAG_TEXT[f] || f}</span>`;
-  const flagsHtml = (flags) => (flags && flags.length ? `<div class="flags">${flags.map(flagChip).join('')}</div>` : '<span class="flag flag-NONE">No flags</span>');
-  const statusHtml = (s) => { const st = STATUS[s] || { cls: 'pending', text: s }; return `<span class="status ${st.cls}"><span class="dot"></span>${st.text}</span>`; };
-  const actionHtml = (action, qty) => {
-    const [cls, ic] = ACTION_STYLE[action] || ['', 'minus'];
-    return `<span class="action ${cls}"><span class="ai">${icon(ic)}</span>${esc(ACTION_TEXT[action] || action)}${qty > 0 ? ` <span class="q">${fmt.int(qty)}</span>` : ''}</span>`;
-  };
-  const initials = (s) => {
-    const words = String(s || '').split(/[\s-]+/).filter(Boolean);
-    return (words.length > 1 ? words.map(w => w[0]).join('') : (words[0] || '–')).slice(0, 2).toUpperCase();
-  };
+  const flagChip = (f) => `<span class="flag flag-${f}"><span class="marker"></span>${FLAG_TEXT[f] || f}</span>`;
+  const flagsHtml = (flags) => (flags && flags.length ? `<div class="flags">${flags.map(flagChip).join('')}</div>` : '<span class="flag flag-NONE">None</span>');
+  const statusHtml = (s) => { const [c, m, t] = STATUS[s] || ['muted', 'm-none', s]; return `<span class="st ${c}"><span class="marker ${m}"></span>${t}</span>`; };
+  const actionText = (action) => `<span class="what${action === 'REORDER_IMMEDIATE' || action === 'REJECTED' ? ' urgent' : ''}">${esc(ACTION_TEXT[action] || action)}</span>`;
+  const plural = (n, one, many = one + 's') => `${fmt.int(n)} ${n === 1 ? one : many}`;
 
   // ---------------------------------------------------------------------------
-  // Motion (GSAP). Subtle, never longer than 0.4s, off when "reduce motion" is set.
+  // Motion (GSAP). Restrained: nothing longer than 0.4s, all off with "reduce motion".
   // ---------------------------------------------------------------------------
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motionOn = () => !reduceMotion.matches && !!window.gsap;
   const MAX = 0.4;
   const Motion = {
-    page(el) { if (motionOn()) gsap.fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out', clearProps: 'transform,opacity' }); },
+    // Page title rises into view; sections follow in sequence.
+    page(root) {
+      if (!motionOn()) return;
+      gsap.fromTo('#page-title', { yPercent: 105 }, { yPercent: 0, duration: 0.35, ease: 'power3.out' });
+      gsap.fromTo(['#page-eyebrow', '#meta-line'], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' });
+      const blocks = $$(':scope > .block, :scope > .note-line', root);
+      if (!blocks.length) return;
+      const dur = 0.3;
+      const stagger = Math.min(0.04, (MAX - dur) / Math.max(1, blocks.length - 1));
+      gsap.fromTo(blocks, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: dur, stagger, ease: 'power2.out', clearProps: 'transform,opacity' });
+    },
     rows(rows) {
       if (!motionOn() || !rows.length) return;
       const dur = 0.2;
@@ -133,45 +107,37 @@
     countUp(el, to, format = fmt.int) {
       if (!motionOn() || !to) { el.textContent = format(to); return; }
       const o = { v: 0 };
-      gsap.to(o, { v: to, duration: MAX, ease: 'power1.out', onUpdate: () => { el.textContent = format(o.v); }, onComplete: () => { el.textContent = format(to); } });
+      gsap.to(o, { v: to, duration: MAX, ease: 'power2.out', onUpdate: () => { el.textContent = format(o.v); }, onComplete: () => { el.textContent = format(to); } });
     },
-    // Bars and meters grow from their baseline.
+    // Bars grow from their baseline.
     grow(els, axis = 'x') {
       if (!motionOn() || !els.length) return;
-      const dur = 0.3;
-      const stagger = Math.min(0.03, (MAX - dur) / Math.max(1, els.length - 1));
-      gsap.fromTo(els, axis === 'x' ? { scaleX: 0 } : { scaleY: 0 }, { scaleX: 1, scaleY: 1, duration: dur, stagger, ease: 'power2.out', clearProps: 'transform' });
+      const dur = 0.35;
+      const stagger = Math.min(0.02, (MAX - dur) / Math.max(1, els.length - 1));
+      gsap.fromTo(els, axis === 'x' ? { scaleX: 0 } : { scaleY: 0 }, { scaleX: 1, scaleY: 1, duration: dur, stagger, ease: 'power3.out', clearProps: 'transform' });
     },
-    ring(circle, offset, full) {
-      if (!circle) return;
-      if (!motionOn()) { circle.style.strokeDashoffset = offset; return; }
-      gsap.fromTo(circle, { strokeDashoffset: full }, { strokeDashoffset: offset, duration: MAX, ease: 'power2.out' });
+    // Underline indicators that slide between tabs.
+    ink(el, target, animate = true) {
+      if (!el || !target) { if (el) el.style.width = '0px'; return; }
+      const props = { x: target.offsetLeft, width: target.offsetWidth };
+      if (!window.gsap) { el.style.transform = `translateX(${props.x}px)`; el.style.width = props.width + 'px'; return; }
+      if (!motionOn() || !animate) { gsap.set(el, props); return; }
+      gsap.to(el, { ...props, duration: 0.3, ease: 'power3.out' });
     },
-    slide(el, props, animate = true) {
-      if (!el) return;
-      if (!motionOn() || !animate) {
-        if (window.gsap) { gsap.set(el, props); return; }
-        el.style.transform = `translate(${props.x || 0}px, ${props.y || 0}px)`;
-        if (props.width !== undefined) el.style.width = props.width + 'px';
-        if (props.height !== undefined) el.style.height = props.height + 'px';
-        return;
-      }
-      gsap.to(el, { ...props, duration: 0.25, ease: 'power2.out' });
-    },
-    panelIn(el) { if (motionOn()) gsap.fromTo(el, { x: '100%' }, { x: 0, duration: 0.25, ease: 'power2.out', clearProps: 'transform' }); },
-    panelOut(el, done) { if (motionOn()) gsap.to(el, { x: '100%', duration: 0.2, ease: 'power2.in', onComplete: done }); else done(); },
+    panelIn(el) { if (motionOn()) gsap.fromTo(el, { x: '100%' }, { x: 0, duration: 0.3, ease: 'power3.out', clearProps: 'transform' }); },
+    panelOut(el, done) { if (motionOn()) gsap.to(el, { x: '100%', duration: 0.22, ease: 'power2.in', onComplete: done }); else done(); },
     fade(el) { if (motionOn() && el) gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2 }); },
-    toastIn(el) { if (motionOn()) gsap.fromTo(el, { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.25, ease: 'power2.out' }); },
+    toastIn(el) { if (motionOn()) gsap.fromTo(el, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }); },
     flash(el, color) {
       if (!el || !motionOn()) return;
       gsap.fromTo(el, { backgroundColor: color }, { backgroundColor: 'rgba(0,0,0,0)', duration: MAX, ease: 'power1.out', clearProps: 'backgroundColor' });
     },
     collapse(el, done) {
       if (!motionOn()) { done(); return; }
-      gsap.to(el, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, duration: 0.3, ease: 'power2.inOut', onComplete: done });
+      gsap.to(el, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, duration: 0.3, ease: 'power2.inOut', onComplete: done });
     },
   };
-  const FLASH = { approved: '#e3f2e8', override: '#e6eefa', rejected: '#f9e6e3', exception: '#efe9fa' };
+  const FLASH = { approved: '#e7f2ea', override: '#eaf0f8', rejected: '#f8ebe8', exception: '#efecf7' };
 
   // ---------------------------------------------------------------------------
   // API
@@ -197,29 +163,19 @@
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
-    el.innerHTML = `${icon(kind === 'error' ? 'alert' : kind === 'ok' ? 'checkCircle' : 'info')}<div>${esc(msg)}</div>`;
+    el.innerHTML = `${icon(kind === 'error' ? 'alert' : kind === 'ok' ? 'check' : 'info')}<div>${esc(msg)}</div>`;
     $('#toasts').appendChild(el);
     Motion.toastIn(el);
     setTimeout(() => el.remove(), kind === 'error' ? 7000 : 3800);
   }
 
   // ---------------------------------------------------------------------------
-  // App state
+  // State
   // ---------------------------------------------------------------------------
   const S = {
-    app: null,
-    runId: null,
-    run: null,
-    runs: [],
-    recs: [],
-    excs: [],
-    filter: 'all',
-    search: '',
-    sort: { key: 'priority', dir: 1 },
-    sel: -1,
-    panelRecId: null,
-    sessions: {},
-    charts: [],
+    app: null, runId: null, run: null, runs: [], recs: [], excs: [],
+    filter: 'all', search: '', sort: { key: 'priority', dir: 1 }, sel: -1,
+    panelRecId: null, sessions: {}, charts: [], page: 'review',
   };
   const isLatestRun = () => S.app?.latest_run && S.run && S.app.latest_run.id === S.run.id;
   const runLocked = () => !S.run || S.run.status !== 'ready';
@@ -227,60 +183,55 @@
   async function loadState() {
     S.app = await get('/api/state');
     if (!S.runId && S.app.latest_run) S.runId = S.app.latest_run.id;
-    renderSchedule();
     renderWarnings();
   }
-
   async function loadRun() {
     if (!S.runId) { S.run = null; S.recs = []; S.excs = []; return; }
     const [run, recs, excs] = await Promise.all([get(`/api/runs/${S.runId}`), get(`/api/runs/${S.runId}/recommendations`), get(`/api/runs/${S.runId}/exceptions`)]);
     S.run = run; S.recs = recs; S.excs = excs;
   }
-
   async function loadRunList() {
     try { S.runs = (await get('/api/runs')).filter(r => r.status === 'ready' || r.status === 'po_created'); } catch { S.runs = []; }
   }
 
   // ---------------------------------------------------------------------------
-  // Shell: header, context strip, run picker, sidebar
+  // Masthead and page header
   // ---------------------------------------------------------------------------
   const TITLES = {
-    review: ['Review recommendations', 'Review'],
-    exceptions: ['Exceptions', 'Exceptions'],
-    pos: ['Draft purchase orders', 'Draft POs'],
-    runs: ['Run history & data', 'Run history'],
-    metrics: ['Metrics', 'Metrics'],
-    rules: ['Planning rules', 'Rules'],
+    review: 'Recommendations for review',
+    exceptions: 'Exceptions',
+    pos: 'Draft purchase orders',
+    runs: 'Runs and source data',
+    metrics: 'Performance',
+    rules: 'Planning rules',
   };
-
-  function setHead(name) {
-    const [title, crumb] = TITLES[name] || TITLES.review;
-    $('#page-title').textContent = title;
-    $('#crumb-page').textContent = crumb;
-    document.title = `${crumb} · Freshroots Demand Planner`;
-  }
 
   function renderHeader() {
     const run = S.run;
     const a = S.app;
-    const parts = [];
-    if (a.running) parts.push(`<span class="ctx running"><span class="dot"></span><b>Run in progress</b>${a.running_progress ? ` · ${esc(a.running_progress)}` : ''}</span>`);
+    $('#page-title').textContent = TITLES[S.page] || TITLES.review;
+    document.title = `${TITLES[S.page] || 'Review'} · Freshroots Demand Planner`;
+    $('#page-eyebrow').textContent = run ? `Planning run ${run.id} · ${fmt.dateLong(run.run_date)}${!isLatestRun() ? ' · earlier run' : ''}` : 'Freshroots demand planning';
+
+    const items = [];
+    if (a.running) items.push(`<span class="meta-item"><span class="marker m-ink"></span><b>Run in progress</b>${a.running_progress ? `<span class="k">${esc(a.running_progress)}</span>` : ''}</span>`);
     if (run) {
-      parts.push(`<span class="ctx">${icon('calendar')}<span class="k">Run date</span><b>${fmt.date(run.run_date)}</b>${!isLatestRun() ? ' · older run' : ''}</span>`);
       if (run.data_as_of) {
         const age = Math.round((new Date(a.today + 'T00:00:00') - new Date(run.data_as_of + 'T00:00:00')) / 86400000);
         const fresh = age <= a.inventory_max_age_days;
-        parts.push(`<span class="ctx ${fresh ? 'fresh' : 'stale'}" title="Stock figures are ${age} day(s) old today. Limit: ${a.inventory_max_age_days} days.">${icon(fresh ? 'checkCircle' : 'clock')}<span>Data as of</span><b>${fmt.date(run.data_as_of)}</b><span>· ${fresh ? 'Fresh' : 'Out of date'}, ${age} day${age === 1 ? '' : 's'}</span></span>`);
+        items.push(`<span class="meta-item" title="Stock figures are ${age} day(s) old today. Limit: ${a.inventory_max_age_days} days."><span class="k">Data as of</span><b>${fmt.date(run.data_as_of)}</b><span class="st ${fresh ? 'green' : 'amber'}"><span class="marker ${fresh ? 'm-green' : 'm-amber'}"></span>${fresh ? 'current' : 'out of date'}, ${plural(age, 'day')}</span></span>`);
       }
-      if (run.festival) parts.push(`<span class="ctx festival" title="Rule 4: average weekly sales are raised for the stock-cover checks.">${icon('sparkle')}<b>Festival month</b><span>· +${Math.round((run.festival_multiplier - 1) * 100)}% uplift</span></span>`);
-      if (run.ai_status === 'rules_only') parts.push(`<span class="ctx ai-off" title="${esc(run.ai_note || '')}">${icon('alert')}<b>AI unavailable – rules only</b></span>`);
-      else if (run.ai_status === 'partial') parts.push(`<span class="ctx ai-partial" title="${esc(run.ai_note || '')}">${icon('alert')}<b>AI partly unavailable</b></span>`);
-      else if (run.ai_status === 'ok') parts.push(`<span class="ctx" title="Model: ${esc(a.model)}">${icon('shield')}<span>Gemini + rule check</span></span>`);
+      items.push(`<span class="meta-item"><span class="k">Sales to</span><b class="mono">${esc(run.latest_week || '–')}</b></span>`);
+      if (run.festival) items.push(`<span class="meta-item" title="Rule 4: average weekly sales are raised for the stock-cover checks."><span class="k">Festival month</span><b>+${Math.round((run.festival_multiplier - 1) * 100)}% uplift</b></span>`);
+      if (run.ai_status === 'rules_only') items.push(`<span class="meta-item" title="${esc(run.ai_note || '')}"><span class="st red"><span class="marker m-red"></span>AI unavailable – rules only</span></span>`);
+      else if (run.ai_status === 'partial') items.push(`<span class="meta-item" title="${esc(run.ai_note || '')}"><span class="st amber"><span class="marker m-amber"></span>AI partly unavailable</span></span>`);
+      else if (run.ai_status === 'ok') items.push(`<span class="meta-item" title="Model: ${esc(a.model)}"><span class="k">Checked by</span><b>Gemini and rule checker</b></span>`);
     } else {
-      parts.push(`<span class="ctx">${icon('inbox')}<span>No runs yet</span></span>`);
-      if (!a.ai_configured) parts.push(`<span class="ctx ai-off">${icon('alert')}<b>AI unavailable – rules only</b></span>`);
+      items.push('<span class="meta-item"><span class="k">No runs yet</span></span>');
+      if (!a.ai_configured) items.push('<span class="meta-item"><span class="st red"><span class="marker m-red"></span>AI unavailable – rules only</span></span>');
     }
-    $('#context-strip').innerHTML = parts.join('');
+    $('#meta-line').innerHTML = items.join('');
+
     const open = S.excs.filter(e => e.status === 'open').length;
     const nav = $('#nav-exc');
     nav.hidden = !open;
@@ -288,44 +239,35 @@
     nav.setAttribute('aria-label', `${open} open exceptions`);
     $('#run-now').disabled = !!a.running;
     $('#signout-btn').hidden = !a.login;
-    $('#side-mode').textContent = a.cloud ? 'Online workspace' : 'This computer';
+
+    const days = (a.schedule?.days || []).map(d => d[0].toUpperCase() + d.slice(1, 3)).join(' & ');
+    $('#mast-note').innerHTML = a.schedule && a.schedule.enabled !== false
+      ? `Next automatic run <b>${esc(fmt.dateTime(a.next_scheduled))}</b><br>${esc(days)}, ${esc(a.schedule.time)}${a.cloud ? ' IST' : ''}`
+      : 'Automatic runs are off';
     renderRunPicker();
   }
 
   function renderRunPicker() {
     const sel = $('#run-picker');
-    if (S.runs.length < 2) { sel.hidden = true; return; }
+    if (S.runs.length < 2 || !['review', 'exceptions', 'pos'].includes(S.page)) { sel.hidden = true; return; }
     sel.hidden = false;
-    sel.innerHTML = S.runs.map(r => `<option value="${r.id}" ${r.id === S.runId ? 'selected' : ''}>Run #${r.id} · ${fmt.dateShort(r.run_date)}${r.status === 'po_created' ? ' · POs created' : ''}</option>`).join('');
-  }
-
-  function renderSchedule() {
-    const a = S.app;
-    const el = $('#schedule-note');
-    if (!a.schedule || a.schedule.enabled === false) { el.innerHTML = `<div class="t">${icon('clock')}Automatic runs off</div>Use Run now to plan.`; return; }
-    const days = (a.schedule.days || []).map(d => d[0].toUpperCase() + d.slice(1, 3)).join(' & ');
-    el.innerHTML = `<div class="t">${icon('clock')}Next automatic run</div>${a.next_scheduled ? esc(fmt.dateTime(a.next_scheduled)) : '–'}<div style="margin-top:2px">${esc(days)} at ${esc(a.schedule.time)}${a.cloud ? ' IST' : ''}</div>`;
+    sel.innerHTML = S.runs.map(r => `<option value="${r.id}" ${r.id === S.runId ? 'selected' : ''}>Run ${r.id} · ${fmt.dateShort(r.run_date)}${r.status === 'po_created' ? ' · POs created' : ''}</option>`).join('');
   }
 
   function renderWarnings() {
     const w = S.app.warnings || [];
-    $('#warnings').innerHTML = w.map(x => `<div class="notice warn" role="alert">${icon('alert')}<div class="notice-body"><b>Kill-criteria warning:</b> ${esc(x.message)} <span class="muted">(${esc(x.metric.replace(/_/g, ' '))} above ${x.above} for ${x.runs_in_a_row} reviewed runs in a row)</span></div><a class="btn btn-sm" href="#/metrics">See metrics</a></div>`).join('');
+    $('#warnings').innerHTML = w.map(x => `<div class="note-line is-warn" role="alert">${icon('alert')}<div class="grow"><b>Kill-criteria warning.</b> ${esc(x.message)} <span class="muted">(${esc(x.metric.replace(/_/g, ' '))} above ${x.above} for ${x.runs_in_a_row} reviewed runs in a row)</span></div><a class="text-btn" href="#/metrics">See metrics</a></div>`).join('');
   }
 
-  function moveNavIndicator(animate) {
-    const active = $('.sidebar nav a.active');
-    const ind = $('#nav-indicator');
-    if (!active) { ind.style.opacity = 0; return; }
-    ind.style.opacity = 1;
-    Motion.slide(ind, { y: active.offsetTop, height: active.offsetHeight }, animate);
+  function moveTabInk(animate) {
+    Motion.ink($('#tab-ink'), $('#tabs .tab.active'), animate);
   }
 
   async function runNow() {
-    const btn = $('#run-now');
-    btn.disabled = true;
+    $('#run-now').disabled = true;
     try {
       await post('/api/runs', {});
-      toast('Run started. Cleaning the data and preparing recommendations…');
+      toast('Run started. Cleaning the data and preparing recommendations.');
       for (;;) {
         await new Promise(r => setTimeout(r, 2000));
         S.app = await get('/api/state');
@@ -333,16 +275,15 @@
         if (!S.app.running) break;
       }
       const last = S.app.last_attempt;
-      if (last && last.status === 'failed') {
-        toast(last.error || 'The run could not finish.', 'error');
-      } else if (last) {
+      if (last && last.status === 'failed') toast(last.error || 'The run could not finish.', 'error');
+      else if (last) {
         S.runId = last.id;
         toast(last.ai_status === 'rules_only' ? 'Run finished using the rule checker only (Gemini was not available).' : 'Run finished. Recommendations are ready for review.', 'ok');
+        await loadRunList();
         if (location.hash !== '#/review') location.hash = '#/review'; else await route();
       }
     } catch (e) { toast(e.message, 'error'); }
     await loadState().catch(() => {});
-    await loadRunList();
     renderHeader();
   }
 
@@ -361,18 +302,17 @@
   setInterval(pingReview, 30000);
 
   // ---------------------------------------------------------------------------
-  // Small view helpers
+  // Shared pieces
   // ---------------------------------------------------------------------------
-  function sparkline(history, w = 64, h = 26) {
+  function sparkline(history, w = 72, h = 24) {
     const v = (history || []).map(p => p.units);
-    if (v.length < 2) return '<span class="muted small">–</span>';
+    if (v.length < 2) return '<span class="muted">–</span>';
     const min = Math.min(...v); const max = Math.max(...v);
     const span = max - min || 1;
-    const pts = v.map((y, i) => [(i / (v.length - 1)) * (w - 4) + 2, h - 3 - ((y - min) / span) * (h - 7)]);
+    const pts = v.map((y, i) => [(i / (v.length - 1)) * (w - 4) + 2, h - 3 - ((y - min) / span) * (h - 6)]);
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-    const area = `${d} L ${pts[pts.length - 1][0].toFixed(1)} ${h - 1} L ${pts[0][0].toFixed(1)} ${h - 1} Z`;
     const last = pts[pts.length - 1];
-    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="12-week sales from ${v[0]} to ${v[v.length - 1]}"><path d="${area}" fill="#0e5f59" fill-opacity="0.08"/><path d="${d}" fill="none" stroke="#0e5f59" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="#0e5f59" stroke="#fff" stroke-width="1"/></svg>`;
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="12-week sales from ${v[0]} to ${v[v.length - 1]}"><path d="${d}" fill="none" stroke="#15181b" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="${(last[0] - 2).toFixed(1)}" y="${(last[1] - 2).toFixed(1)}" width="4" height="4" fill="#0f4c3a"/></svg>`;
   }
 
   function limitsFor(rec) {
@@ -382,48 +322,45 @@
     return per ? { min: r.perishables.min_weeks_of_cover, max: r.perishables.max_weeks_of_cover, per: true } : { min: r.stockout_risk.min_weeks_of_cover, max: r.overstock_risk.max_weeks_of_cover, per: false };
   }
 
-  // Weeks of cover with a small gauge: shaded band = the allowed range, marker = this SKU.
+  // Weeks of cover with a gauge: shaded band = allowed range, tick = this SKU.
   function coverHtml(rec) {
     const lim = limitsFor(rec);
     const c = rec.weeks_of_cover;
     if (c === null || c === undefined) return '<span class="muted">–</span>';
     let cls = '';
     if (lim) cls = c < lim.min ? 'low' : c > lim.max ? 'high' : '';
-    if (!lim) return `<span class="${cls}">${fmt.dec1(c)}</span>`;
+    if (!lim) return `<span class="mono">${fmt.dec1(c)}</span>`;
     const scale = lim.max * 1.8;
     const pos = Math.min(c, scale) / scale * 100;
     const label = cls === 'low' ? 'below the minimum' : cls === 'high' ? 'above the maximum' : 'within range';
-    return `<div class="gauge" title="${fmt.dec1(c)} weeks of cover, ${label} (${lim.min}–${lim.max} weeks${lim.per ? ', perishable' : ''})">
+    return `<span class="gauge" title="${fmt.dec1(c)} weeks of cover, ${label} (${lim.min}–${lim.max} weeks${lim.per ? ', perishable' : ''})">
       <span class="v ${cls}">${fmt.dec1(c)} wk</span>
-      <span class="track"><span class="zone" style="left:${lim.min / scale * 100}%;width:${(lim.max - lim.min) / scale * 100}%"></span><span class="mark ${cls}" style="left:${pos}%"></span></span>
-      <span class="lim">${lim.min}–${lim.max} wk${lim.per ? ' · perishable' : ''}</span></div>`;
+      <span class="track"><span class="zone" style="left:${lim.min / scale * 100}%;width:${(lim.max - lim.min) / scale * 100}%"></span><span class="mark ${cls}" style="left:${pos}%"></span></span></span>`;
   }
 
-  function emptyState(iconName, title, text, buttonHtml = '') {
-    return `<div class="empty"><div class="empty-art">${icon(iconName)}</div><h3>${esc(title)}</h3><p>${text}</p>${buttonHtml}</div>`;
+  function emptyState(eyebrow, title, text, buttonHtml = '') {
+    return `<div class="empty"><span class="caps">${esc(eyebrow)}</span><h3>${esc(title)}</h3><p>${text}</p>${buttonHtml}</div>`;
   }
-  const noRunHtml = () => `<div class="card">${emptyState('inbox', 'No runs yet', 'Click <b>Run now</b> to load the latest SAP export, clean it, and prepare recommendations. Runs also happen automatically on the scheduled days.', '<button class="btn btn-primary" type="button" data-action="run-now">' + icon('play') + 'Run now</button>')}</div>`;
+  const noRunHtml = () => `<div class="block panel">${emptyState('No runs yet', 'Nothing to review yet', 'Click <b>Run now</b> to load the latest SAP export, clean it, and prepare recommendations. Runs also happen automatically on the scheduled days.', '<button class="btn btn-primary" type="button" data-action="run-now">' + icon('play') + 'Run now</button>')}</div>`;
 
   function skeletonTable(cols = 8, rows = 8) {
-    return `<table class="data"><tbody>${Array.from({ length: rows }, () => `<tr class="skel-row">${Array.from({ length: cols }, (_, i) => `<td><div class="skeleton" style="width:${[70, 50, 40, 40, 50, 40, 60, 50][i % 8]}%"></div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    return `<table class="ledger"><tbody>${Array.from({ length: rows }, () => `<tr class="skel-row">${Array.from({ length: cols }, (_, i) => `<td><div class="skeleton" style="width:${[70, 50, 40, 40, 50, 40, 60, 50][i % 8]}%"></div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
   function skeletonPage() {
-    return `<div class="card" style="height:150px"></div>
-      <div class="stat-grid section">${'<div class="card stat"><div class="skeleton" style="width:50%;height:12px"></div><div class="skeleton" style="width:30%;height:24px;margin-top:12px"></div></div>'.repeat(4)}</div>
-      <div class="card section">${skeletonTable()}</div>`;
+    return `<div class="block panel" style="height:180px"></div><div class="block figures">${'<div class="figure"><div class="skeleton" style="width:50%;height:10px"></div><div class="skeleton" style="width:35%;height:26px;margin-top:14px"></div></div>'.repeat(4)}</div><div class="block panel">${skeletonTable()}</div>`;
   }
 
-  function statTile({ label, value, of, unit = '', sub, iconName, tone = '', meter = null, id = '', blank = false }) {
-    return `<div class="card stat" ${id ? `id="${id}"` : ''}>
-      <div class="stat-top"><span class="stat-label">${label}</span><span class="stat-icon ${tone}">${icon(iconName)}</span></div>
-      <div class="stat-value">${blank ? '–' : `<span data-count="${value}">0</span>`}${!blank && unit ? `<span class="of">${unit}</span>` : ''}${of !== undefined ? `<span class="of"> / ${fmt.int(of)}</span>` : ''}</div>
-      ${sub ? `<div class="stat-sub">${sub}</div>` : ''}
-      ${meter !== null ? `<div class="meter"><span style="width:${Math.round(meter * 100)}%"></span></div>` : ''}
+  function figure({ label, value, of, unit = '', note = '', bar = null, blank = false, id = '' }) {
+    return `<div class="figure" ${id ? `id="${id}"` : ''}>
+      <div class="caps">${label}</div>
+      <div class="value">${blank ? '–' : `<span data-count="${value}">0</span>`}${!blank && unit ? `<span class="unit">${unit}</span>` : ''}${of !== undefined ? `<span class="unit"> / ${fmt.int(of)}</span>` : ''}</div>
+      ${bar !== null ? `<div class="bar"><span style="width:${Math.round(bar * 100)}%"></span></div>` : ''}
+      ${note ? `<div class="note">${note}</div>` : ''}
     </div>`;
   }
-  function animateStats(root) {
+  function animateNumbers(root) {
     $$('[data-count]', root).forEach(el => Motion.countUp(el, Number(el.dataset.count)));
-    Motion.grow($$('.meter > span, .bar-row .track span', root));
+    Motion.grow($$('.bar > span, .comp-bar span, .hbar .t span', root));
   }
 
   // ---------------------------------------------------------------------------
@@ -448,6 +385,7 @@
       if (key === 'sku_id') return r.sku_id;
       if (key === 'action') return ACTION_PRIORITY[r.action] ?? 9;
       if (key === 'status') return r.status;
+      if (key === 'quantity') return r.quantity;
       return r[key] ?? -Infinity;
     };
     return [...rows].sort((a, b) => {
@@ -469,58 +407,66 @@
     return m;
   }
 
-  function overviewHtml() {
-    const recs = S.recs;
-    const total = recs.length;
-    const done = recs.filter(r => !['pending', 'exception_open'].includes(r.status)).length;
+  // The run, summarised in words: what a planner would write at the top of a report.
+  function summaryHtml() {
+    const all = S.recs;
+    const recs = reviewRecs();
+    const total = all.length;
+    const urgent = recs.filter(r => r.action === 'REORDER_IMMEDIATE');
+    const reorder = recs.filter(r => r.action === 'REORDER');
+    const pauses = recs.filter(r => r.action === 'PAUSE').length;
+    const none = recs.filter(r => r.action === 'NO_ACTION').length;
+    const exc = all.filter(r => r.is_exception).length;
+    const units = [...urgent, ...reorder].reduce((a, r) => a + (r.quantity || 0), 0);
+    const done = all.filter(r => !['pending', 'exception_open'].includes(r.status)).length;
     const p = total ? done / total : 0;
-    const openExc = S.excs.filter(e => e.status === 'open').length;
-    const C = 2 * Math.PI * 40;
-    const mix = mixOf(recs);
+
+    const parts = [];
+    if (urgent.length) parts.push(`<span class="hl-red">${plural(urgent.length, 'SKU')} ${urgent.length === 1 ? 'needs' : 'need'} an immediate reorder</span>`);
+    if (reorder.length) parts.push(`${plural(reorder.length, 'SKU')} ${reorder.length === 1 ? 'is' : 'are'} due a regular reorder`);
+    let sentence = `This run measured <b>${plural(total, 'SKU')}</b> against the planning rules. `;
+    sentence += parts.length ? `${parts.join(' and ')}, <b>${fmt.int(units)} units</b> in total. ` : 'Nothing needs to be reordered. ';
+    if (pauses) sentence += `<span class="hl-amber">${plural(pauses, 'SKU')} should pause</span> because stock is high. `;
+    if (none) sentence += `${plural(none, 'SKU')} ${none === 1 ? 'needs' : 'need'} no action`;
+    sentence += exc ? `, and <span class="hl-violet">${plural(exc, 'exception')}</span> ${exc === 1 ? 'needs' : 'need'} your decision.` : '.';
+
+    const mix = mixOf(all);
     const MIX_LABEL = { stockout: 'Stockout risk', overstock: 'Overstock', demand: 'High demand only', exception: 'Exceptions', none: 'No flags' };
-    const orders = reviewRecs().filter(r => ['REORDER', 'REORDER_IMMEDIATE'].includes(r.action) && r.quantity > 0);
-    const units = orders.reduce((a, r) => a + r.quantity, 0);
     const byDist = new Map();
-    for (const r of orders) { const d = r.sku?.Distributor_ID || '–'; byDist.set(d, (byDist.get(d) || 0) + r.quantity); }
-    const dists = [...byDist].sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const maxD = dists.length ? dists[0][1] : 1;
-    const urgent = reviewRecs().filter(r => r.action === 'REORDER_IMMEDIATE').length;
-    const pauses = reviewRecs().filter(r => r.action === 'PAUSE').length;
-    return `<div class="card overview" id="overview">
-      <div class="ov-cell"><div class="ring-wrap">
-        <div class="ring" role="img" aria-label="${Math.round(p * 100)}% of SKUs decided">
-          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40" fill="none" stroke-width="9"/><circle class="bar" cx="50" cy="50" r="40" fill="none" stroke-width="9" ${p === 0 ? 'stroke-opacity="0"' : ''} stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" data-full="${C.toFixed(1)}" data-offset="${(C * (1 - p)).toFixed(1)}"/></svg>
-          <div class="lbl"><div><b>${Math.round(p * 100)}%</b><span>reviewed</span></div></div>
+    for (const r of [...urgent, ...reorder]) { const d = r.sku?.Distributor_ID || '–'; byDist.set(d, (byDist.get(d) || 0) + r.quantity); }
+    const dists = [...byDist].sort((a, b) => b[1] - a[1]);
+
+    return `<section class="block panel summary" id="summary">
+      <div>
+        <div class="caps">Summary</div>
+        <p class="statement" style="margin-top:12px">${sentence}</p>
+        <div class="progress">
+          <div class="progress-top"><span>Review progress</span><span><b>${done}</b> of <b>${total}</b> decided</span></div>
+          <div class="bar"><span style="width:${(p * 100).toFixed(1)}%"></span></div>
         </div>
-        <div><div class="ov-title">${done === total && total ? 'Review complete' : 'Review in progress'}</div>
-          <p class="ov-text">${done} of ${total} SKUs decided.${openExc ? ` <b>${openExc}</b> exception${openExc === 1 ? '' : 's'} still need${openExc === 1 ? 's' : ''} you.` : ' No exceptions waiting.'}</p>
-          <p class="ov-text muted small">${urgent} immediate reorder${urgent === 1 ? '' : 's'} · ${pauses} pause${pauses === 1 ? '' : 's'}</p></div>
-      </div></div>
-      <div class="ov-cell">
-        <div class="eyebrow">What this run found</div>
-        <div class="dist-bar" role="img" aria-label="${Object.entries(mix).map(([k, n]) => `${MIX_LABEL[k]} ${n}`).join(', ')}">${Object.entries(mix).filter(([, n]) => n).map(([k, n]) => `<span style="flex:${n};background:${MIX[k]}" title="${MIX_LABEL[k]}: ${n}"></span>`).join('')}</div>
-        <div class="legend">${Object.entries(mix).map(([k, n]) => `<div class="legend-item"><span class="sw" style="background:${MIX[k]}"></span>${MIX_LABEL[k]}<b>${n}</b></div>`).join('')}</div>
       </div>
-      <div class="ov-cell">
-        <div class="eyebrow">Units recommended to order</div>
-        <div class="big-figure" data-count="${units}">0</div>
-        ${dists.length ? `<div class="bar-list">${dists.map(([d, u]) => `<div class="bar-row"><span class="name">${esc(d)}</span><span class="val">${fmt.int(u)}</span><span class="track"><span style="width:${(u / maxD) * 100}%"></span></span></div>`).join('')}</div>` : '<p class="muted small" style="margin-top:8px">Nothing to reorder in this run.</p>'}
+      <div>
+        <div class="caps">Composition</div>
+        <div class="comp-bar" role="img" aria-label="${Object.entries(mix).map(([k, n]) => `${MIX_LABEL[k]} ${n}`).join(', ')}">${Object.entries(mix).filter(([, n]) => n).map(([k, n]) => `<span style="flex:${n};background:${MIX[k]}" title="${MIX_LABEL[k]}: ${n}"></span>`).join('')}</div>
+        <table class="comp-rows"><tbody>${Object.entries(mix).map(([k, n]) => `<tr><td><span class="marker" style="background:${MIX[k]}"></span>${MIX_LABEL[k]}</td><td class="num">${n}</td><td class="share">${total ? Math.round((n / total) * 100) : 0}%</td></tr>`).join('')}</tbody></table>
+        ${dists.length ? `<div class="caps" style="margin-top:20px">Units to order, by distributor</div>
+        <table class="comp-rows" style="margin-top:6px"><tbody>${dists.map(([d, u]) => `<tr><td class="mono">${esc(d)}</td><td class="num">${fmt.int(u)}</td><td class="share">${units ? Math.round((u / units) * 100) : 0}%</td></tr>`).join('')}</tbody></table>` : ''}
       </div>
-    </div>`;
+    </section>`;
   }
 
-  function statsHtml() {
+  function figuresHtml() {
     const recs = reviewRecs();
     const decided = recs.filter(r => r.status !== 'pending');
     const approved = recs.filter(r => r.status === 'approved').length;
     const overrides = recs.filter(r => ['edited', 'rejected', 'alternative'].includes(r.status)).length;
     const openExc = S.excs.filter(e => e.status === 'open').length;
-    return `<div class="stat-grid" id="stats">
-      ${statTile({ label: 'SKUs reviewed', value: decided.length, of: recs.length, iconName: 'review', meter: recs.length ? decided.length / recs.length : 0 })}
-      ${statTile({ label: 'Approved unchanged', value: approved, iconName: 'checkCircle', tone: 'green', sub: decided.length ? `${Math.round((approved / decided.length) * 100)}% of decisions` : 'No decisions yet' })}
-      ${statTile({ label: 'Overrides', value: overrides, iconName: 'sliders', tone: 'blue', sub: 'Changed, rejected or alternative' })}
-      ${statTile({ label: 'Open exceptions', value: openExc, iconName: 'exception', tone: 'violet', sub: openExc ? '<a href="#/exceptions">Decide them</a> before draft POs' : 'None waiting' })}
-    </div>`;
+    return `<section class="block figures" id="figures">
+      ${figure({ label: 'SKUs reviewed', value: decided.length, of: recs.length, bar: recs.length ? decided.length / recs.length : 0 })}
+      ${figure({ label: 'Approved unchanged', value: approved, note: decided.length ? `${Math.round((approved / decided.length) * 100)}% of decisions` : 'No decisions yet' })}
+      ${figure({ label: 'Overrides', value: overrides, note: 'Quantity changed, rejected or alternative' })}
+      ${figure({ label: 'Open exceptions', value: openExc, note: openExc ? '<a href="#/exceptions">Decide before draft POs</a>' : 'None waiting' })}
+    </section>`;
   }
 
   function cleaningHtml() {
@@ -534,12 +480,11 @@
       BAD_MASTER_VALUE: 'bad master values', UNKNOWN_DISTRIBUTOR: 'unknown distributors', BAD_CALENDAR: 'bad calendar rows',
     };
     const rowsRead = Object.values(c.rows_read || {}).reduce((a, b) => a + b, 0);
-    return `<div class="card strip">
-      <span class="strip-icon ${c.sent_to_raghav ? 'warn' : ''}">${icon(c.problems_found ? 'clean' : 'checkCircle')}</span>
-      <div class="strip-text"><b>Data cleaning</b> <span class="muted">· ${fmt.int(rowsRead)} rows read · ${c.problems_found ? `${c.problems_found} problem${c.problems_found === 1 ? '' : 's'} fixed or flagged, fixes proposed by ${c.fixed_by === 'gemini' ? 'Gemini' : 'the default rules'}` : 'every check passed'}</span></div>
-      <div class="chips">${types.map(([t, n]) => `<span class="chip"><b>${n}</b> ${esc(TYPE_TEXT[t] || t)}</span>`).join('')}${c.sent_to_raghav ? `<span class="chip warn"><b>${c.sent_to_raghav}</b> sent to you</span>` : ''}</div>
-      ${c.problems_found ? '<button class="btn btn-sm" type="button" data-action="cleaning-log">View changes</button>' : ''}
-    </div>`;
+    return `<section class="block panel ledger-line">
+      <div class="lead"><span class="marker ${c.problems_found ? (c.sent_to_raghav ? 'm-violet' : 'm-ink') : 'm-green'}"></span><b>Data cleaning</b><span class="muted">${fmt.int(rowsRead)} rows read${c.problems_found ? ` · fixes by ${c.fixed_by === 'gemini' ? 'Gemini' : 'default rules'}` : ' · every check passed'}</span></div>
+      <div class="items">${types.map(([t, n]) => `<span><b>${n}</b>${esc(TYPE_TEXT[t] || t)}</span>`).join('')}${c.sent_to_raghav ? `<span class="exc"><b>${c.sent_to_raghav}</b>sent to you</span>` : ''}</div>
+      ${c.problems_found ? `<button class="text-btn" type="button" data-action="cleaning-log">View every change ${icon('arrow')}</button>` : ''}
+    </section>`;
   }
 
   async function renderReview(page) {
@@ -549,20 +494,20 @@
     const recs = reviewRecs();
     const counts = { all: recs.length, STOCKOUT_RISK: 0, OVERSTOCK_RISK: 0, HIGH_DEMAND: 0, none: 0, pending: 0 };
     for (const r of recs) { r.flags.forEach(f => counts[f]++); if (!r.flags.length) counts.none++; if (r.status === 'pending') counts.pending++; }
-    const filters = [['all', 'All', null], ['STOCKOUT_RISK', 'Stockout', MIX.stockout], ['OVERSTOCK_RISK', 'Overstock', MIX.overstock], ['HIGH_DEMAND', 'High demand', MIX.demand], ['none', 'No flags', null], ['pending', 'Pending', null]];
+    const filters = [['all', 'All'], ['STOCKOUT_RISK', 'Stockout risk'], ['OVERSTOCK_RISK', 'Overstock'], ['HIGH_DEMAND', 'High demand'], ['none', 'No flags'], ['pending', 'Pending']];
     const openExc = S.excs.filter(e => e.status === 'open').length;
     page.innerHTML = `
-      ${locked ? `<div class="notice info" style="margin-bottom:16px">${icon('lock')}<div class="notice-body">Draft POs have been created for this run, so its decisions are locked.</div><a class="btn btn-sm" href="#/pos">View draft POs</a></div>` : ''}
-      ${S.run.ai_status === 'rules_only' ? `<div class="notice error" style="margin-bottom:16px">${icon('alert')}<div class="notice-body"><b>AI unavailable – rules only.</b> ${esc(S.run.ai_note || '')} Recommendations come from the rule checker, which applies rules.yaml exactly.</div></div>` : ''}
-      ${overviewHtml()}
-      <div class="section">${statsHtml()}</div>
-      <div class="section">${cleaningHtml()}</div>
-      ${openExc && !locked ? `<div class="notice violet section">${icon('exception')}<div class="notice-body"><b>${openExc} item${openExc === 1 ? '' : 's'} need${openExc === 1 ? 's' : ''} your decision.</b> Exceptions are not in this table and are never auto-recommended.</div><a class="btn btn-sm" href="#/exceptions">Go to exceptions</a></div>` : ''}
-      <div class="card section" id="rec-card">
+      ${locked ? `<div class="block note-line is-info">${icon('lock')}<div class="grow">Draft purchase orders have been created for this run, so its decisions are locked.</div><a class="text-btn" href="#/pos">View draft POs</a></div>` : ''}
+      ${S.run.ai_status === 'rules_only' ? `<div class="block note-line is-error">${icon('alert')}<div class="grow"><b>AI unavailable – rules only.</b> ${esc(S.run.ai_note || '')} Recommendations come from the rule checker, which applies rules.yaml exactly.</div></div>` : ''}
+      ${summaryHtml()}
+      ${figuresHtml()}
+      ${cleaningHtml()}
+      ${openExc && !locked ? `<div class="block note-line is-exc">${icon('alert')}<div class="grow"><b>${plural(openExc, 'item')} ${openExc === 1 ? 'needs' : 'need'} your decision.</b> Exceptions are kept out of this table and are never recommended automatically.</div><a class="text-btn" href="#/exceptions">Go to exceptions ${icon('arrow')}</a></div>` : ''}
+      <section class="block panel" id="rec-card">
         <div class="toolbar">
-          <div class="segmented" role="group" aria-label="Filter by flag" id="seg">
-            <span class="seg-indicator" id="seg-ind" aria-hidden="true"></span>
-            ${filters.map(([k, label, sw]) => `<button type="button" class="seg-btn" data-filter="${k}" aria-pressed="${S.filter === k}">${sw ? `<span class="sw" style="background:${sw}"></span>` : ''}${label}<span class="count">${counts[k]}</span></button>`).join('')}
+          <div class="ftabs" role="group" aria-label="Filter recommendations" id="ftabs">
+            ${filters.map(([k, label]) => `<button type="button" class="ftab" data-filter="${k}" aria-pressed="${S.filter === k}">${k in FLAG_TEXT ? `<span class="marker" style="background:${MIX[{ STOCKOUT_RISK: 'stockout', OVERSTOCK_RISK: 'overstock', HIGH_DEMAND: 'demand' }[k]]}"></span>` : ''}${label}<span class="count">${counts[k]}</span></button>`).join('')}
+            <span class="ftab-ink" id="ftab-ink" aria-hidden="true"></span>
           </div>
           <div class="toolbar-right">
             <label class="search">${icon('search')}<input class="input" id="rec-search" type="search" placeholder="Search SKU or product" value="${esc(S.search)}" aria-label="Search SKU or product"></label>
@@ -570,26 +515,16 @@
           </div>
         </div>
         <div class="table-wrap" id="rec-table"></div>
-        <div class="card-foot muted small">Shortcuts: <kbd>J</kbd>/<kbd>K</kbd> next/previous · <kbd>Enter</kbd> details · <kbd>A</kbd> approve · <kbd>E</kbd> change quantity · <kbd>R</kbd> reject · <kbd>?</kbd> all shortcuts</div>
-      </div>`;
-    animateStats(page);
-    const ring = $('.ring .bar', page);
-    if (ring) Motion.ring(ring, Number(ring.dataset.offset), Number(ring.dataset.full));
-    Motion.grow($$('.dist-bar span', page));
-    moveSegIndicator(false);
+        <div class="panel-foot">Keyboard: <kbd>J</kbd> <kbd>K</kbd> move · <kbd>Enter</kbd> open · <kbd>A</kbd> approve · <kbd>E</kbd> change quantity · <kbd>R</kbd> reject · <kbd>?</kbd> all shortcuts</div>
+      </section>`;
+    animateNumbers(page);
+    requestAnimationFrame(() => Motion.ink($('#ftab-ink'), $('#ftabs .ftab[aria-pressed="true"]'), false));
     renderRecTable(true);
-  }
-
-  function moveSegIndicator(animate = true) {
-    const btn = $('#seg .seg-btn[aria-pressed="true"]');
-    const ind = $('#seg-ind');
-    if (!btn || !ind) return;
-    Motion.slide(ind, { x: btn.offsetLeft - 3, y: btn.offsetTop - 3, width: btn.offsetWidth }, animate);
   }
 
   const COLS = [
     ['sku_id', 'Product'], [null, 'Trend'], ['avg_12w', 'Avg 12w', 'num'], ['avg_4w', 'Avg 4w', 'num'], ['stock_on_hand', 'Stock', 'num'],
-    ['weeks_of_cover', 'Cover', 'num'], [null, 'Flags'], ['action', 'Recommendation'], ['status', 'Decision'],
+    ['weeks_of_cover', 'Cover', 'num'], [null, 'Flags'], ['action', 'Recommendation'], ['quantity', 'Qty', 'num'], ['status', 'Decision'],
   ];
 
   function recRowHtml(r, i) {
@@ -597,14 +532,15 @@
     const qty = changed ? r.decided_qty : r.quantity;
     const act = changed ? r.decided_action : r.action;
     return `<tr class="clickable${i === S.sel ? ' selected' : ''}" data-id="${r.id}" data-i="${i}" tabindex="-1" aria-selected="${i === S.sel}">
-      <td><div class="sku-cell"><span class="sku-badge" title="${esc(r.sku?.Category)}">${initials(r.sku?.Category)}</span><div style="min-width:0"><div class="sku-id">${esc(r.sku_id)}</div><div class="sku-name" title="${esc(r.sku?.SKU_Name)}">${esc(r.sku?.SKU_Name)}</div></div></div></td>
+      <td><div class="prod"><div class="name" title="${esc(r.sku?.SKU_Name)}">${esc(r.sku?.SKU_Name)}</div><div class="code">${esc(r.sku_id)} · ${esc(r.sku?.Category)}</div></div></td>
       <td>${sparkline(r.history)}</td>
       <td class="num">${fmt.dec1(r.avg_12w)}</td>
       <td class="num">${fmt.dec1(r.avg_4w)}</td>
       <td class="num">${fmt.int(r.stock_on_hand)}</td>
       <td class="num">${coverHtml(r)}</td>
       <td>${flagsHtml(r.flags)}</td>
-      <td>${actionHtml(act, qty)}${changed && (act !== r.action || qty !== r.quantity) ? `<div class="action-was">was ${esc(ACTION_TEXT[r.action])}${r.quantity ? ' · ' + fmt.int(r.quantity) : ''}</div>` : ''}</td>
+      <td><div class="rec">${actionText(act)}${changed && (act !== r.action || qty !== r.quantity) ? `<span class="was">was ${esc(ACTION_TEXT[r.action])}${r.quantity ? ' · ' + fmt.int(r.quantity) : ''}</span>` : ''}</div></td>
+      <td class="num">${qty > 0 ? fmt.int(qty) : '<span class="muted">–</span>'}</td>
       <td>${!runLocked() && r.status === 'pending' ? `<button class="btn btn-sm btn-approve" type="button" data-approve="${r.id}" aria-label="Approve ${esc(r.sku_id)}">${icon('check')}Approve</button>` : statusHtml(r.status)}</td>
     </tr>`;
   }
@@ -615,7 +551,7 @@
     const rows = visibleRecs();
     if (S.sel >= rows.length) S.sel = rows.length - 1;
     if (!rows.length) {
-      host.innerHTML = emptyState('search', reviewRecs().length ? 'Nothing matches this filter' : 'No SKUs to review', reviewRecs().length ? 'Try another filter or clear the search box.' : 'Every SKU in this run is an exception. Decide them on the Exceptions page.');
+      host.innerHTML = emptyState('Nothing to show', reviewRecs().length ? 'No SKUs match this filter' : 'No SKUs to review', reviewRecs().length ? 'Try another filter or clear the search box.' : 'Every SKU in this run is an exception. Decide them on the Exceptions page.');
       return;
     }
     const th = COLS.map(([key, label, cls]) => {
@@ -623,11 +559,11 @@
       const sorted = S.sort.key === key;
       return `<th class="${cls || ''}" scope="col" ${sorted ? `aria-sort="${S.sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-sort="${key}">${label}<span class="sort">${sorted ? (S.sort.dir > 0 ? '▲' : '▼') : '▲'}</span></button></th>`;
     }).join('');
-    host.innerHTML = `<table class="data" aria-label="Recommendations"><thead><tr>${th}</tr></thead><tbody>${rows.map(recRowHtml).join('')}</tbody></table>`;
+    host.innerHTML = `<table class="ledger" aria-label="Recommendations"><thead><tr>${th}</tr></thead><tbody>${rows.map(recRowHtml).join('')}</tbody></table>`;
     if (animate) Motion.rows($$('tbody tr', host));
   }
 
-  function refreshRow(recId, flashKind) {
+  function refreshAfterDecision(recId, flashKind) {
     const rows = visibleRecs();
     const i = rows.findIndex(r => r.id === recId);
     const tr = $(`#rec-table tr[data-id="${recId}"]`);
@@ -635,14 +571,11 @@
       tr.outerHTML = recRowHtml(rows[i], i);
       Motion.flash($(`#rec-table tr[data-id="${recId}"]`), FLASH[flashKind]);
     } else renderRecTable(false);
-    const stats = $('#stats');
-    if (stats) { stats.outerHTML = statsHtml(); $$('#stats [data-count]').forEach(el => { el.textContent = fmt.int(Number(el.dataset.count)); }); }
-    const ov = $('#overview');
-    if (ov) {
-      ov.outerHTML = overviewHtml();
-      $$('#overview [data-count]').forEach(el => { el.textContent = fmt.int(Number(el.dataset.count)); });
-      const ring = $('#overview .ring .bar');
-      if (ring) ring.style.strokeDashoffset = ring.dataset.offset;
+    for (const [id, html] of [['figures', figuresHtml()], ['summary', summaryHtml()]]) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.outerHTML = html;
+      $$(`#${id} [data-count]`).forEach(n => { n.textContent = fmt.int(Number(n.dataset.count)); });
     }
     const pending = reviewRecs().filter(r => r.status === 'pending').length;
     const allBtn = $('[data-action="approve-all"]');
@@ -674,7 +607,7 @@
       });
       pingReview();
       const kind = updated.status === 'approved' ? 'approved' : updated.status === 'rejected' ? 'rejected' : 'override';
-      refreshRow(recId, kind);
+      refreshAfterDecision(recId, kind);
       if (S.panelRecId === recId) openPanel(recId, { animate: false });
       if (advance) {
         const rows = visibleRecs();
@@ -686,22 +619,22 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Side panel
+  // Detail drawer
   // ---------------------------------------------------------------------------
-  function answerBlock(title, iconName, flags, action, qty, reason, diff) {
-    if (!action) return `<div class="col"><h4>${icon(iconName)}${title}</h4><p class="muted">No answer for this SKU${title.startsWith('Gemini') ? ' (Gemini was not used or was unavailable).' : '.'}</p></div>`;
-    return `<div class="col${diff ? ' diff' : ''}"><h4>${icon(iconName)}${title}</h4><div class="answer">${actionHtml(action, qty)}</div><div style="margin-bottom:8px">${flagsHtml(flags)}</div><p>${esc(reason || '')}</p></div>`;
+  function answerCol(who, flags, action, qty, reason) {
+    if (!action) return `<div class="col"><div class="who">${who}</div><p class="why">No answer for this SKU${who.startsWith('Gemini') ? ' (Gemini was not used or was unavailable).' : '.'}</p></div>`;
+    return `<div class="col"><div class="who">${who}</div><div class="ans">${actionText(action)}${qty ? `<span class="qty mono">${fmt.int(qty)}</span>` : ''}</div><div class="flags">${(flags || []).length ? flags.map(flagChip).join('') : '<span class="flag flag-NONE">No flags</span>'}</div><p class="why">${esc(reason || '')}</p></div>`;
   }
 
-  function numbersKv(r) {
+  function numbersDl(r) {
     const lim = limitsFor(r);
     const items = [
-      ['12-week avg / week', fmt.dec1(r.avg_12w)], ['4-week avg / week', fmt.dec1(r.avg_4w)], ['4-wk vs 12-wk', r.ratio_4w_12w ? fmt.signedPct(r.ratio_4w_12w - 1) : '–'],
-      ['Stock on hand', fmt.int(r.stock_on_hand)], ['Weeks of cover', fmt.dec1(r.weeks_of_cover) + (S.run.festival ? ' <span class="muted small" style="font-weight:400">with uplift</span>' : '')], ['Cover without uplift', fmt.dec1(r.weeks_of_cover_no_uplift)],
-      [`Latest week (${esc(r.latest_week || '–')})`, fmt.int(r.latest_week_units)], ['Latest vs 4-wk avg', fmt.signedPct(r.swing_vs_4w)], ['Weeks of history', fmt.int(r.weeks_of_history)],
-      ['Standard reorder qty', fmt.int(r.sku?.Standard_Reorder_Qty)], ['Cover limits', lim ? `${lim.min}–${lim.max} wk` : '–'], ['Stock as of', fmt.date(r.inventory_as_of)],
+      ['Average, 12 weeks', fmt.dec1(r.avg_12w)], ['Average, 4 weeks', fmt.dec1(r.avg_4w)], ['4 vs 12 weeks', r.ratio_4w_12w ? fmt.signedPct(r.ratio_4w_12w - 1) : '–'],
+      ['Stock on hand', fmt.int(r.stock_on_hand)], ['Weeks of cover', fmt.dec1(r.weeks_of_cover) + (S.run.festival ? '<small>with uplift</small>' : '')], ['Without uplift', fmt.dec1(r.weeks_of_cover_no_uplift)],
+      [`Latest week ${esc(r.latest_week || '')}`, fmt.int(r.latest_week_units)], ['Latest vs 4-wk avg', fmt.signedPct(r.swing_vs_4w)], ['Weeks of history', fmt.int(r.weeks_of_history)],
+      ['Standard reorder', fmt.int(r.sku?.Standard_Reorder_Qty)], ['Allowed cover', lim ? `${lim.min}–${lim.max} wk` : '–'], ['Stock as of', fmt.date(r.inventory_as_of)],
     ];
-    return `<div class="kv">${items.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>`;
+    return `<dl class="dl">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   }
 
   function nextWeeks(latest) {
@@ -722,9 +655,14 @@
     const f = r.forecast || [];
     if (!f.length) return '';
     const next = nextWeeks(r.latest_week);
-    const top = Math.max(...f, r.avg_4w || 0) * 1.12 || 1;
-    return `<div><div class="label-title">Forecast, next 4 weeks <span>${r.llm_forecast ? 'Gemini' : '4-week average' + (S.run.festival ? ' with festival uplift' : '')} · recent avg ${fmt.dec1(r.avg_4w)}/wk</span></div>
-      <div class="fc-chart" role="img" aria-label="Forecast ${f.map((u, i) => `${next[i] || 'week ' + (i + 1)}: ${u}`).join(', ')}">${f.map((u, i) => `<div class="fc-col${S.run.festival ? ' fest' : ''}"><span class="u">${fmt.int(u)}</span><span class="b" style="height:${(u / top) * 80}px"></span><span class="w">${esc((next[i] || 'Wk ' + (i + 1)).replace(/^\d{4}-/, ''))}</span></div>`).join('')}</div></div>`;
+    const top = Math.max(...f, r.avg_4w || 0) * 1.15 || 1;
+    const H = 96;
+    return `<div class="drawer-section"><div class="caps">Forecast, next four weeks <span>${r.llm_forecast ? 'by Gemini' : '4-week average' + (S.run.festival ? ', with festival uplift' : '')}</span></div>
+      <div class="fc" role="img" aria-label="Forecast ${f.map((u, i) => `${next[i] || 'week ' + (i + 1)}: ${u}`).join(', ')}">
+        ${r.avg_4w ? `<div class="fc-avg" style="bottom:${((r.avg_4w / top) * H).toFixed(0)}px"><span>recent avg ${fmt.dec1(r.avg_4w)}</span></div>` : ''}
+        ${f.map(u => `<div class="fc-col"><span class="u">${fmt.int(u)}</span><span class="b" style="height:${((u / top) * H).toFixed(0)}px"></span></div>`).join('')}
+      </div>
+      <div class="fc-labels">${f.map((_, i) => `<span>${esc((next[i] || 'Week ' + (i + 1)).replace(/^\d{4}-/, ''))}</span>`).join('')}</div></div>`;
   }
 
   function openPanel(recId, { animate = true, focus = null } = {}) {
@@ -734,36 +672,35 @@
     const panel = $('#side-panel');
     const locked = runLocked();
     const mismatch = r.llm_action && (r.llm_action !== r.rule_action || r.llm_qty !== r.rule_qty || JSON.stringify(r.llm_flags) !== JSON.stringify(r.rule_flags));
-    const decidedNote = r.status !== 'pending'
-      ? `<div class="notice ${r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'error' : 'info'}">${icon(r.status === 'rejected' ? 'x' : 'checkCircle')}<div class="notice-body"><b>${STATUS[r.status].text}:</b> ${esc(ACTION_TEXT[r.decided_action] || r.decided_action)}${r.decided_qty ? ' · ' + fmt.int(r.decided_qty) + ' units' : ''}${r.last_decision?.override_reason ? `<br><span class="small">Reason: ${esc(r.last_decision.override_reason)}</span>` : ''}${r.last_decision ? `<br><span class="small muted">${fmt.dateTime(r.last_decision.decided_at)}</span>` : ''}${locked ? '' : '<br><span class="small">You can still change this decision below.</span>'}</div></div>`
+    const st = STATUS[r.status];
+    const decided = r.status !== 'pending'
+      ? `<div class="decided-line ${r.status === 'rejected' ? 'is-reject' : ['edited', 'alternative'].includes(r.status) ? 'is-change' : ''}"><div><b>${st[2]}</b> — ${esc(ACTION_TEXT[r.decided_action] || r.decided_action)}${r.decided_qty ? `, <span class="mono">${fmt.int(r.decided_qty)}</span> units` : ''}${r.last_decision?.override_reason ? `<div class="muted" style="margin-top:2px">Reason: ${esc(r.last_decision.override_reason)}</div>` : ''}${r.last_decision ? `<div class="muted small">${fmt.dateTime(r.last_decision.decided_at)}${locked ? '' : ' · you can still change this below'}</div>` : ''}</div></div>`
       : '';
     panel.innerHTML = `
-      <div class="panel-head">
-        <span class="sku-badge">${initials(r.sku?.Category)}</span>
-        <div class="grow"><h2>${esc(r.sku_id)} · ${esc(r.sku?.SKU_Name)}</h2><div class="sub">${esc(r.sku?.Category)} · ${esc(r.sku?.Perishability)} perishability · Distributor ${esc(r.sku?.Distributor_ID)}</div>
-          <div class="row">${actionHtml(r.action, r.quantity)}${statusHtml(r.status)}${flagsHtml(r.flags)}</div></div>
-        <button class="icon-btn" type="button" data-action="close-panel" aria-label="Close details (Esc)">${icon('x')}</button>
+      <div class="drawer-head">
+        <div class="top"><div class="caps">${esc(r.sku_id)} · ${esc(r.sku?.Category)} · ${esc(r.sku?.Perishability)} perishability · ${esc(r.sku?.Distributor_ID)}</div>
+          <button class="icon-btn" type="button" data-action="close-panel" aria-label="Close details (Esc)">${icon('x')}</button></div>
+        <h2>${esc(r.sku?.SKU_Name)}</h2>
+        <div class="verdict"><span class="rec">${actionText(r.action)}</span>${r.quantity ? `<span class="mono">${fmt.int(r.quantity)} units</span>` : ''}${statusHtml(r.status)}<span class="flags" style="flex-direction:row;gap:14px">${(r.flags || []).map(flagChip).join('')}</span></div>
+        ${decided}
       </div>
-      <div class="panel-body">
-        ${decidedNote}
-        <div><div class="label-title">The numbers</div>${numbersKv(r)}</div>
+      <div class="drawer-body">
+        <div class="drawer-section"><div class="caps">Position</div>${numbersDl(r)}</div>
         ${forecastHtml(r)}
-        <div><div class="label-title">Reasoning ${mismatch ? '<span style="color:var(--violet)">answers differ</span>' : '<span>both agree</span>'}</div><div class="compare">
-          ${answerBlock('Gemini', 'cpu', r.llm_flags || [], r.llm_action, r.llm_qty, r.llm_reason, mismatch)}
-          ${answerBlock('Rule checker', 'shield', r.rule_flags, r.rule_action, r.rule_qty, r.rule_reason, mismatch)}
-        </div></div>
-        <div><div class="label-title">Alternatives</div>
-          ${(r.alternatives || []).length ? `<div class="alt-list">${r.alternatives.map((a, i) => `<div class="alt"><div><div class="alt-main">${actionHtml(a.action, a.quantity)}${a.quantity ? '' : ' <span class="muted">· 0</span>'}</div><p>${esc(a.reason)}</p></div>${locked ? '' : `<button class="btn btn-sm" type="button" data-alt="${i}">Use this</button>`}</div>`).join('')}</div>` : '<p class="muted small">No alternatives for this SKU.</p>'}
+        <div class="drawer-section"><div class="caps">Reasoning <span>${r.llm_action ? (mismatch ? 'the two answers differ' : 'both answers agree') : ''}</span></div>
+          <div class="compare ${mismatch ? 'differ' : ''}">${answerCol('Gemini', r.llm_flags || [], r.llm_action, r.llm_qty, r.llm_reason)}${answerCol('Rule checker', r.rule_flags, r.rule_action, r.rule_qty, r.rule_reason)}</div></div>
+        <div class="drawer-section"><div class="caps">Alternatives</div>
+          ${(r.alternatives || []).length ? `<div class="alts">${r.alternatives.map((a, i) => `<div class="alt"><div><div class="t">${esc(ACTION_TEXT[a.action] || a.action)}<span class="qty mono">${fmt.int(a.quantity)}</span></div><p>${esc(a.reason)}</p></div>${locked ? '' : `<button class="btn btn-sm" type="button" data-alt="${i}">Use this</button>`}</div>`).join('')}</div>` : '<p class="muted small">No alternatives for this SKU.</p>'}
         </div>
       </div>
-      ${locked ? '' : `<div class="panel-foot"><div class="decision-box">
-        <div class="field"><label for="p-reason">Reason <span class="muted">· required to change the quantity, reject, or use an alternative</span></label><textarea class="textarea" id="p-reason" rows="2" placeholder="e.g. Distributor confirmed a promotion next week"></textarea><div class="field-error" id="p-reason-err" hidden></div></div>
+      ${locked ? '' : `<div class="drawer-foot">
+        <div class="field"><label for="p-reason">Reason · required to change the quantity, reject, or use an alternative</label><textarea class="textarea" id="p-reason" rows="2" placeholder="e.g. Distributor confirmed a promotion next week"></textarea><div class="field-error" id="p-reason-err" hidden></div></div>
         <div class="decision-row">
           <button class="btn btn-approve" type="button" data-action="panel-approve">${icon('check')}Approve${r.quantity ? ' ' + fmt.int(r.quantity) : ''} <kbd>A</kbd></button>
-          <div class="qty-group"><input class="input" id="p-qty" type="number" min="0" step="1" value="${r.status === 'edited' ? r.decided_qty : r.quantity}" aria-label="New quantity"><button class="btn" type="button" data-action="panel-edit">Change qty <kbd>E</kbd></button></div>
+          <div class="qty-group"><input class="input" id="p-qty" type="number" min="0" step="1" value="${r.status === 'edited' ? r.decided_qty : r.quantity}" aria-label="New quantity"><button class="btn" type="button" data-action="panel-edit">Change quantity <kbd>E</kbd></button></div>
           <button class="btn btn-reject" type="button" data-action="panel-reject">${icon('x')}Reject <kbd>R</kbd></button>
         </div>
-      </div></div>`}`;
+      </div>`}`;
     const wasHidden = panel.hidden;
     panel.hidden = false;
     $('#panel-backdrop').hidden = false;
@@ -796,77 +733,76 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Exceptions page
+  // Exceptions page (case files)
   // ---------------------------------------------------------------------------
   function excOptions(e, rec) {
     if (!rec) return [{ choice: 'acknowledge', text: 'Acknowledge – I have checked this and will fix the data at source', qty: null }];
     const opts = [];
-    if (rec.rule_action && rec.rule_action !== 'EXCEPTION') opts.push({ choice: 'rules', text: `Use the rule checker's answer: ${ACTION_TEXT[rec.rule_action]}`, qty: rec.rule_qty });
-    if (rec.llm_action && rec.llm_action !== 'EXCEPTION') opts.push({ choice: 'gemini', text: `Use Gemini's answer: ${ACTION_TEXT[rec.llm_action]}`, qty: rec.llm_qty });
-    (rec.alternatives || []).forEach((a, i) => opts.push({ choice: 'alternative', idx: i, text: `${ACTION_TEXT[a.action] || a.action}: ${a.reason}`, qty: a.quantity }));
+    if (rec.rule_action && rec.rule_action !== 'EXCEPTION') opts.push({ choice: 'rules', text: `Rule checker's answer: ${ACTION_TEXT[rec.rule_action]}`, qty: rec.rule_qty });
+    if (rec.llm_action && rec.llm_action !== 'EXCEPTION') opts.push({ choice: 'gemini', text: `Gemini's answer: ${ACTION_TEXT[rec.llm_action]}`, qty: rec.llm_qty });
+    (rec.alternatives || []).forEach((a, i) => opts.push({ choice: 'alternative', idx: i, text: `${ACTION_TEXT[a.action] || a.action} — ${a.reason}`, qty: a.quantity }));
     opts.push({ choice: 'custom', text: 'Order a quantity I choose', qty: 'input' });
     opts.push({ choice: 'no_order', text: 'Do not order this time', qty: 0 });
     return opts;
   }
 
-  function excCardHtml(e) {
+  function caseHtml(e, no) {
     const rec = e.recommendation_id ? S.recs.find(r => r.id === e.recommendation_id) : null;
+    const caseNo = `CASE ${String(no).padStart(2, '0')} · ${esc(e.sku_id)}`;
     if (e.status === 'decided') {
-      return `<div class="card exc-card decided" data-exc="${e.id}"><div class="exc-decided">
-        <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(e.sku_id)}</b> ${rec ? `<span class="muted">${esc(rec.sku?.SKU_Name)}</span>` : ''}<span class="flag flag-APPROVED">${icon('check')}Decided</span></div>
-        <div class="note">${esc(ACTION_TEXT[e.decision_action] || e.decision_action)}${e.decision_qty ? ' · ' + fmt.int(e.decision_qty) + ' units' : ''} — “${esc(e.note)}”</div></div>
-        ${runLocked() ? '' : `<button class="btn btn-sm" type="button" data-reopen="${e.id}">Change</button>`}
-      </div></div>`;
+      return `<article class="case decided" data-exc="${e.id}"><div class="case-decided">
+        <div><div class="case-no">${caseNo}</div><div class="what"><b>${esc(rec?.sku?.SKU_Name || e.sku_id)}</b> — ${esc(ACTION_TEXT[e.decision_action] || e.decision_action)}${e.decision_qty ? `, <span class="mono">${fmt.int(e.decision_qty)}</span> units` : ''}</div><div class="note">“${esc(e.note)}”</div></div>
+        <div style="display:flex;gap:14px;align-items:center">${statusHtml('exception_decided')}${runLocked() ? '' : `<button class="btn btn-sm" type="button" data-reopen="${e.id}">Change</button>`}</div>
+      </div></article>`;
     }
     const opts = excOptions(e, rec);
-    const meta = rec ? `<div class="exc-meta"><span>Stock <b>${fmt.int(rec.stock_on_hand)}</b></span><span>Cover <b>${fmt.dec1(rec.weeks_of_cover)} wk</b></span><span>12-wk avg <b>${fmt.dec1(rec.avg_12w)}</b></span><span>4-wk avg <b>${fmt.dec1(rec.avg_4w)}</b></span><span>History <b>${rec.weeks_of_history} wk</b></span></div>` : '<div class="exc-meta">Not in the SKU master</div>';
-    const compare = rec ? `<div class="compare">${answerBlock('Gemini', 'cpu', rec.llm_flags || [], rec.llm_action, rec.llm_qty, rec.llm_reason, e.types.includes('LLM_RULE_MISMATCH'))}${answerBlock('Rule checker', 'shield', rec.rule_flags, rec.rule_action, rec.rule_qty, rec.rule_reason, e.types.includes('LLM_RULE_MISMATCH'))}</div>` : '';
-    return `<div class="card exc-card" data-exc="${e.id}">
-      <div class="exc-head">
-        <div style="display:flex;gap:11px;align-items:flex-start;min-width:0"><span class="sku-badge">${initials(rec?.sku?.Category || e.sku_id)}</span><div style="min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(e.sku_id)}</b>${rec ? `<span class="muted">${esc(rec.sku?.SKU_Name)}</span>` : ''}</div>${meta}</div></div>
-        <div class="flags" style="justify-content:flex-end">${e.types.map(t => `<span class="flag flag-EXCEPTION">${icon(EXC_INFO[t]?.icon || 'exception')}${esc(EXC_INFO[t]?.title || t)}</span>`).join('')}</div>
+    const facts = rec ? [['Stock', fmt.int(rec.stock_on_hand)], ['Cover', fmt.dec1(rec.weeks_of_cover) + ' wk'], ['Avg 12w', fmt.dec1(rec.avg_12w)], ['Avg 4w', fmt.dec1(rec.avg_4w)], ['History', rec.weeks_of_history + ' wk']] : [];
+    const mismatch = e.types.includes('LLM_RULE_MISMATCH');
+    return `<article class="case" data-exc="${e.id}">
+      <header class="case-head">
+        <div><div class="case-no">${caseNo} · ${e.types.map(t => esc(EXC_INFO[t]?.title || t)).join(' · ')}</div><h3>${esc(rec?.sku?.SKU_Name || 'SKU not in the master list')}</h3></div>
+        ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>` : ''}
+      </header>
+      <div class="case-body">
+        <div>
+          <div class="caps">Why you are needed</div>
+          <ol class="reasons-list">${e.details.map(d => `<li>${esc(d.text)}</li>`).join('')}</ol>
+          ${rec ? `<div class="caps" style="margin:20px 0 10px">The two answers</div><div class="compare ${mismatch ? 'differ' : ''}">${answerCol('Gemini', rec.llm_flags || [], rec.llm_action, rec.llm_qty, rec.llm_reason)}${answerCol('Rule checker', rec.rule_flags, rec.rule_action, rec.rule_qty, rec.rule_reason)}</div>` : ''}
+        </div>
+        <div>${runLocked() ? '<p class="muted">This run is locked.</p>' : `
+          <fieldset class="options"><legend class="caps">Your decision</legend>
+            ${opts.map((o, i) => `<label class="opt"><input type="radio" name="exc-${e.id}" value="${i}" data-choice="${o.choice}" ${o.idx !== undefined ? `data-idx="${o.idx}"` : ''}><span class="t">${esc(o.text)}</span>${o.qty === 'input' ? `<input class="input" type="number" min="0" step="1" placeholder="Qty" data-custom-qty aria-label="Custom quantity for ${esc(e.sku_id)}">` : o.qty !== null ? `<span class="q">${fmt.int(o.qty)}</span>` : ''}</label>`).join('')}
+          </fieldset>
+          <div class="field" style="margin-top:18px"><label for="note-${e.id}">Note · required</label><textarea class="textarea" id="note-${e.id}" rows="2" placeholder="What you decided and why"></textarea><div class="field-error" hidden></div></div>
+          <div style="margin-top:14px"><button class="btn btn-primary" type="button" data-decide-exc="${e.id}">Record decision</button></div>`}
+        </div>
       </div>
-      <div class="exc-body">
-        <div class="exc-left"><div class="why"><div class="why-title">${icon('info')}Why you are needed</div><ul>${e.details.map(d => `<li>${esc(d.text)}</li>`).join('')}</ul></div>
-        ${compare}</div>
-        <div class="exc-right">${runLocked() ? '<p class="muted small">This run is locked.</p>' : `
-        <fieldset class="options" style="border:0;padding:0;margin:0"><legend class="field-label" style="margin-bottom:6px">Your decision</legend>
-          ${opts.map((o, i) => `<label class="option"><input type="radio" name="exc-${e.id}" value="${i}" data-choice="${o.choice}" ${o.idx !== undefined ? `data-idx="${o.idx}"` : ''}><span class="opt-text">${esc(o.text)}</span>${o.qty === 'input' ? `<input class="input" type="number" min="0" step="1" placeholder="Qty" data-custom-qty aria-label="Custom quantity for ${esc(e.sku_id)}">` : o.qty !== null ? `<span class="opt-qty">${fmt.int(o.qty)}</span>` : ''}</label>`).join('')}
-        </fieldset>
-        <div class="field"><label for="note-${e.id}">Note <span class="muted">(required)</span></label><textarea class="textarea" id="note-${e.id}" rows="2" placeholder="What you decided and why"></textarea><div class="field-error" hidden></div></div>
-        <div><button class="btn btn-primary" type="button" data-decide-exc="${e.id}">${icon('check')}Save decision</button></div>`}</div>
-      </div>
-    </div>`;
+    </article>`;
   }
 
-  function excSummaryHtml() {
+  function casesOverviewHtml() {
     const total = S.excs.length;
     const decided = S.excs.filter(e => e.status === 'decided').length;
-    const open = total - decided;
     const byType = {};
     for (const e of S.excs) for (const t of e.types) byType[t] = (byType[t] || 0) + 1;
-    return `<div class="card exc-summary" id="exc-summary">
-      <div><div class="eyebrow">Decisions</div><div class="big-figure">${decided} <span class="muted" style="font-size:15px;font-weight:500">of ${total} decided</span></div></div>
-      <div class="meter ${open ? '' : 'done'}"><span style="width:${total ? (decided / total) * 100 : 0}%"></span></div>
-      <div class="chips">${EXC_ORDER.filter(t => byType[t]).map(t => `<span class="chip">${esc(EXC_INFO[t].title)} <b>${byType[t]}</b></span>`).join('')}</div>
-      ${open ? '' : '<a class="btn btn-primary btn-sm" href="#/pos">Go to draft POs</a>'}
-    </div>`;
+    return `<section class="block panel cases-overview" id="cases-overview">
+      <div style="min-width:240px"><div class="caps">Decided</div><div class="figure" style="padding:0"><div class="value"><span>${decided}</span><span class="unit"> / ${total}</span></div></div><div class="bar" style="margin-top:12px"><span style="width:${total ? (decided / total) * 100 : 0}%;background:${decided === total ? 'var(--green)' : 'var(--violet)'}"></span></div></div>
+      <div><div class="caps">By type</div><div class="type-list">${EXC_ORDER.filter(t => byType[t]).map(t => `<span><span class="marker m-violet" style="margin-right:8px"></span>${esc(EXC_INFO[t].title)}<b>${byType[t]}</b></span>`).join('')}</div>
+        <p class="muted small" style="margin-top:14px">${decided === total ? 'All exceptions are decided. Draft purchase orders are unlocked.' : 'Draft purchase orders unlock once every exception has a decision and a note.'}</p></div>
+    </section>`;
   }
 
   async function renderExceptions(page) {
     if (!S.run) { page.innerHTML = noRunHtml(); return; }
     ensureReviewSession();
+    let n = 0;
     const groups = EXC_ORDER.map(t => ({ t, items: S.excs.filter(e => e.primary_type === t) })).filter(g => g.items.length);
-    const open = S.excs.filter(e => e.status === 'open').length;
-    page.innerHTML = `
-      <p class="muted" style="margin-bottom:14px">Items the system will not recommend on its own. Each needs your decision and a short note. Draft POs unlock once all are decided.</p>
-      ${S.excs.length === 0
-        ? `<div class="card">${emptyState('checkCircle', 'No exceptions in this run', 'Every SKU was handled by the rules. Review the recommendations, then create draft POs.', '<a class="btn" href="#/review">Go to review</a>')}</div>`
-        : `${excSummaryHtml()}
-           ${open ? '' : `<div class="notice ok section">${icon('checkCircle')}<div class="notice-body"><b>All exceptions decided.</b> You can now create draft POs.</div></div>`}
-           ${groups.map(g => `<div class="exc-group"><div class="exc-group-head"><span class="gi">${icon(EXC_INFO[g.t].icon)}</span><div><div style="display:flex;gap:8px;align-items:center"><h2>${esc(EXC_INFO[g.t].title)}</h2><span class="cnt">${g.items.length}</span></div><p>${esc(EXC_INFO[g.t].why)}</p></div></div><div class="exc-grid">${g.items.map(excCardHtml).join('')}</div></div>`).join('')}`}`;
-    Motion.rows($$('.exc-card, .exc-summary', page));
-    Motion.grow($$('.meter > span', page));
+    page.innerHTML = S.excs.length === 0
+      ? `<div class="block panel">${emptyState('All clear', 'No exceptions in this run', 'Every SKU was handled by the rules. Review the recommendations, then create draft purchase orders.', '<a class="btn" href="#/review">Go to review</a>')}</div>`
+      : `<p class="block lede">Items the system will not recommend on its own. Each needs your decision and a short note, which is kept as a record of your judgment.</p>
+         ${casesOverviewHtml()}
+         ${groups.map(g => `<section class="block case-group"><div class="caps"><span class="marker m-violet"></span>${esc(EXC_INFO[g.t].title)} · ${g.items.length}</div><p>${esc(EXC_INFO[g.t].why)}</p>${g.items.map(e => caseHtml(e, ++n)).join('')}</section>`).join('')}`;
+    Motion.grow($$('.bar > span', page));
   }
 
   async function decideException(id) {
@@ -891,19 +827,20 @@
       const rec = S.recs.find(r => r.id === e.recommendation_id);
       if (rec) Object.assign(rec, { status: 'exception_decided', decided_action: updated.decision_action, decided_qty: updated.decision_qty });
       pingReview();
-      Motion.collapse(card, () => {
-        card.outerHTML = excCardHtml(e);
-        Motion.flash($(`[data-exc="${id}"] .exc-decided`), FLASH.approved);
+      const no = $$('.case').indexOf(card) + 1;
+      Motion.collapse($('.case-body', card), () => {
+        card.outerHTML = caseHtml(e, no);
+        Motion.flash($(`[data-exc="${id}"] .case-decided`), FLASH.approved);
         renderHeader();
-        const sum = $('#exc-summary');
-        if (sum) sum.outerHTML = excSummaryHtml();
-        if (!S.excs.some(x => x.status === 'open')) toast('All exceptions decided. Draft POs are now unlocked.', 'ok');
+        const ov = $('#cases-overview');
+        if (ov) ov.outerHTML = casesOverviewHtml();
+        if (!S.excs.some(x => x.status === 'open')) toast('All exceptions decided. Draft purchase orders are now unlocked.', 'ok');
       });
     } catch (ex) { showErr(ex.message); }
   }
 
   // ---------------------------------------------------------------------------
-  // Draft POs page
+  // Draft purchase orders
   // ---------------------------------------------------------------------------
   async function renderPOs(page) {
     if (!S.run) { page.innerHTML = noRunHtml(); return; }
@@ -913,30 +850,35 @@
     const byPo = new Map();
     for (const p of pos) { if (!byPo.has(p.po_number)) byPo.set(p.po_number, []); byPo.get(p.po_number).push(p); }
     const blocked = g.open_exceptions > 0 || g.approved_lines === 0;
-    const step = (state, n, title, desc) => `<div class="step ${state}"><span class="n">${state === 'done' ? icon('check') : n}</span><div><div class="st">${title}</div><div class="sd">${desc}</div></div></div>`;
+    const check = (state, n, t, d) => `<div class="check ${state}"><span class="n">${state === 'done' ? icon('check') : n}</span><div><div class="t">${t}</div><div class="d">${d}</div></div></div>`;
+    const groupWord = S.app?.po_group_by === 'Distributor_ID' || !S.app?.po_group_by ? 'distributor' : esc(S.app.po_group_by);
     page.innerHTML = `
-      <p class="muted" style="margin-bottom:14px">Only approved lines become draft POs, grouped by ${S.app?.po_group_by === 'Distributor_ID' || !S.app?.po_group_by ? 'distributor' : esc(S.app.po_group_by)}. Procurement imports the file into Zoho Inventory; nothing is sent automatically.</p>
-      <div class="card stepper">
-        ${step(g.undecided_lines ? '' : 'done', 1, 'Review recommendations', created ? 'Locked for this run' : g.undecided_lines ? `${g.undecided_lines} line${g.undecided_lines === 1 ? '' : 's'} not yet decided (won't be included)` : 'All lines decided')}
-        ${step(g.open_exceptions ? 'block' : 'done', 2, 'Decide every exception', g.open_exceptions ? `${g.open_exceptions} still open · <a href="#/exceptions">decide them</a>` : 'Nothing open')}
-        ${step(created ? 'done' : '', 3, 'Create draft POs', created ? `${byPo.size} PO${byPo.size === 1 ? '' : 's'} created` : `${g.approved_lines} approved line${g.approved_lines === 1 ? '' : 's'} with a quantity`)}
-        <div class="step-action">${created
+      <p class="block lede">Only approved lines become draft purchase orders, one per ${groupWord}. Procurement imports the file into Zoho Inventory; nothing is sent automatically.</p>
+      <section class="block checklist">
+        ${check(g.undecided_lines ? '' : 'done', 1, 'Review the recommendations', created ? 'Locked for this run' : g.undecided_lines ? `${plural(g.undecided_lines, 'line')} not yet decided, and will not be included` : 'Every line decided')}
+        ${check(g.open_exceptions ? 'block' : 'done', 2, 'Decide every exception', g.open_exceptions ? `${g.open_exceptions} still open · <a href="#/exceptions">decide them</a>` : 'Nothing open')}
+        ${check(created ? 'done' : '', 3, 'Create the draft orders', created ? `${plural(byPo.size, 'purchase order')} created` : `${plural(g.approved_lines, 'approved line')} with a quantity`)}
+        <div class="check-action">${created
           ? `<a class="btn btn-primary" href="/api/runs/${S.run.id}/draft-pos.csv" download>${icon('down')}Download CSV for Zoho</a>`
-          : `<button class="btn btn-primary" type="button" data-action="create-pos" ${blocked ? 'disabled aria-disabled="true"' : ''} title="${g.open_exceptions ? 'Decide every exception first' : g.approved_lines === 0 ? 'Approve at least one line with a quantity' : ''}">${icon('po')}Create draft POs</button>`}</div>
-      </div>
-      ${created ? `<div class="notice ok section">${icon('checkCircle')}<div class="notice-body"><b>Draft POs created for run #${S.run.id}.</b> Send the CSV to procurement to import into Zoho Inventory.</div></div>` : ''}
-      <div class="section">${[...byPo].map(([po, lines]) => `<div class="card po-doc">
-        <div class="po-head"><div><div class="po-no">${esc(po)} · DRAFT</div><div class="vendor">${esc(lines[0].party_name)}</div><div class="muted small">${esc(lines[0].party_id)} · dated ${fmt.date(lines[0].po_date)}</div></div>
-          <div class="po-facts"><div><div class="k">Lines</div><div class="v">${lines.length}</div></div><div><div class="k">Units</div><div class="v">${fmt.int(lines.reduce((a, l) => a + l.quantity, 0))}</div></div><div><div class="k">Status</div><div class="v">Draft</div></div></div></div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>SKU</th><th>Item name</th><th class="num">Quantity</th><th>Unit</th></tr></thead><tbody>
-        ${lines.map(l => `<tr><td><b>${esc(l.sku_id)}</b></td><td>${esc(l.item_name)}</td><td class="num">${fmt.int(l.quantity)}</td><td>${esc(l.unit)}</td></tr>`).join('')}
-        </tbody></table></div></div>`).join('')}
-      ${!created && !pos.length ? `<div class="card">${emptyState('po', 'No draft POs for this run yet', 'When every exception is decided and you have approved the lines you want, click <b>Create draft POs</b>.')}</div>` : ''}</div>
-      <div class="section"><div class="section-head"><div><h2>All draft PO files</h2><p>Every file created, across runs.</p></div></div>
-      <div class="card">${all.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Run</th><th>PO number</th><th>Party</th><th>Date</th><th class="num">Lines</th><th class="num">Units</th><th></th></tr></thead><tbody>
-        ${all.map(p => `<tr><td>#${p.run_id}</td><td style="font-family:var(--mono);font-size:12.5px">${esc(p.po_number)}</td><td>${esc(p.party_name)} <span class="muted small">${esc(p.party_id)}</span></td><td>${fmt.date(p.po_date)}</td><td class="num">${p.lines}</td><td class="num">${fmt.int(p.units)}</td><td class="num"><a class="btn btn-sm" href="/api/runs/${p.run_id}/draft-pos.csv" download>${icon('down')}CSV</a></td></tr>`).join('')}
-      </tbody></table></div>` : emptyState('file', 'No draft POs yet', 'Files appear here once they are created from approved lines.')}</div></div>`;
-    Motion.rows($$('.po-doc, .step', page));
+          : `<button class="btn btn-primary" type="button" data-action="create-pos" ${blocked ? 'disabled aria-disabled="true"' : ''} title="${g.open_exceptions ? 'Decide every exception first' : g.approved_lines === 0 ? 'Approve at least one line with a quantity' : ''}">Create draft POs</button>`}</div>
+      </section>
+      ${[...byPo].map(([po, lines]) => {
+        const units = lines.reduce((a, l) => a + l.quantity, 0);
+        return `<article class="block po">
+          <header class="po-top">
+            <div><div class="po-title">Purchase order <span class="po-stamp" style="margin-left:8px">Draft</span></div><div class="po-party">${esc(lines[0].party_name)}</div><div class="po-party-sub">${esc(lines[0].party_id)}</div></div>
+            <dl class="po-meta"><dt>PO number</dt><dd>${esc(po)}</dd><dt>Date</dt><dd>${fmt.date(lines[0].po_date)}</dd><dt>Planning run</dt><dd>${S.run.id}</dd><dt>Lines</dt><dd>${lines.length}</dd></dl>
+          </header>
+          <div class="table-wrap"><table class="ledger"><thead><tr><th>SKU</th><th>Item</th><th class="num">Quantity</th><th>Unit</th></tr></thead><tbody>
+            ${lines.map(l => `<tr><td class="mono">${esc(l.sku_id)}</td><td>${esc(l.item_name)}</td><td class="num">${fmt.int(l.quantity)}</td><td>${esc(l.unit)}</td></tr>`).join('')}
+          </tbody><tfoot><tr><td></td><td>Total</td><td class="num">${fmt.int(units)}</td><td></td></tr></tfoot></table></div>
+        </article>`;
+      }).join('')}
+      ${!created && !pos.length ? `<div class="block panel">${emptyState('Not created yet', 'No draft purchase orders for this run', 'When every exception is decided and you have approved the lines you want, click <b>Create draft POs</b>.')}</div>` : ''}
+      <section class="block"><div class="block-head"><h2>All draft PO files</h2><p>Every file created, across runs</p></div>
+      <div class="panel">${all.length ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Run</th><th>PO number</th><th>Party</th><th>Date</th><th class="num">Lines</th><th class="num">Units</th><th></th></tr></thead><tbody>
+        ${all.map(p => `<tr><td class="mono">${p.run_id}</td><td class="mono">${esc(p.po_number)}</td><td>${esc(p.party_name)} <span class="muted mono small">${esc(p.party_id)}</span></td><td>${fmt.date(p.po_date)}</td><td class="num">${p.lines}</td><td class="num">${fmt.int(p.units)}</td><td class="num"><a class="text-btn" href="/api/runs/${p.run_id}/draft-pos.csv" download>${icon('down')}CSV</a></td></tr>`).join('')}
+      </tbody></table></div>` : emptyState('None yet', 'No draft purchase orders yet', 'Files appear here once they are created from approved lines.')}</div></section>`;
   }
 
   async function createPOs() {
@@ -947,33 +889,33 @@
     if (!confirm(msg)) return;
     try {
       const r = await post(`/api/runs/${S.run.id}/draft-pos`);
-      toast(`${r.poCount} draft PO${r.poCount === 1 ? '' : 's'} created with ${r.lineCount} line${r.lineCount === 1 ? '' : 's'}.`, 'ok');
+      toast(`${plural(r.poCount, 'draft purchase order')} created with ${plural(r.lineCount, 'line')}.`, 'ok');
       await loadRun();
       await route(false);
     } catch (e) { toast(e.message, 'error'); }
   }
 
   // ---------------------------------------------------------------------------
-  // Run history (with the SAP export files)
+  // Runs and source data
   // ---------------------------------------------------------------------------
-  const RUN_STATUS = { running: ['pending', 'Running'], ready: ['exception', 'In review'], failed: ['rejected', 'Failed'], po_created: ['approved', 'POs created'] };
+  const RUN_STATUS = { running: ['muted', 'm-ink', 'Running'], ready: ['violet', 'm-violet', 'In review'], failed: ['red', 'm-red', 'Failed'], po_created: ['green', 'm-green', 'POs created'] };
 
   function dataFilesHtml(files) {
-    const SOURCE = { uploaded: ['approved', 'Uploaded'], folder: ['pending', 'From data folder'], sample: ['pending', 'Built-in sample'], missing: ['rejected', 'Missing'] };
-    return `<div class="card">
-      <div class="card-head"><div><h2>SAP export files</h2><p>The next run uses these files. Upload new ones to replace them; they are matched by file name.</p></div></div>
-      <label class="dropzone" id="dropzone" for="sap-upload">
-        <span class="dz-icon">${icon('upload')}</span>
-        <span class="dz-text"><b>Drop CSV files here</b> or click to choose. Several at once is fine.<br><span class="muted small">weekly_sales.csv, sku_master.csv, distributor_master.csv, current_inventory.csv, calendar.csv</span></span>
-        <span class="btn btn-primary">${icon('upload')}Choose files</span>
+    const SOURCE = { uploaded: ['green', 'm-green', 'Uploaded'], folder: ['muted', 'm-none', 'Data folder'], sample: ['muted', 'm-none', 'Built-in sample'], missing: ['red', 'm-red', 'Missing'] };
+    return `<section class="block panel">
+      <div class="panel-head"><h2>SAP export files</h2><p>The next run uses these files</p></div>
+      <label class="drop" id="dropzone" for="sap-upload">
+        ${icon('upload')}
+        <span class="txt"><b>Drop the export files here</b>, or click to choose them. Several at once is fine; they are matched by file name.<div class="small">weekly_sales.csv · sku_master.csv · distributor_master.csv · current_inventory.csv · calendar.csv</div></span>
+        <span class="btn">Choose files</span>
         <input id="sap-upload" type="file" accept=".csv,text/csv" multiple hidden>
       </label>
-      <div class="table-wrap" style="margin-top:10px"><table class="data"><thead><tr><th>File</th><th>Source</th><th class="num">Rows</th><th>Uploaded</th><th></th></tr></thead><tbody>
-      ${files.map(f => { const st = SOURCE[f.source] || ['pending', f.source]; const missingOptional = f.optional && f.source === 'missing'; return `<tr><td><div class="file-cell"><span class="file-ico">${icon('file')}</span><div><b>${esc(f.name)}</b>${f.optional ? ' <span class="muted small">(optional)</span>' : ''}<div class="muted small">${esc(f.columns.join(', '))}</div></div></div></td>
-        <td><span class="status ${missingOptional ? 'pending' : st[0]}"><span class="dot"></span>${missingOptional ? 'Not provided' : st[1]}</span></td>
-        <td class="num">${f.rows === undefined ? '–' : fmt.int(f.rows)}</td><td>${f.uploaded_at ? fmt.dateTime(f.uploaded_at) : '–'}</td>
-        <td class="num">${f.source === 'uploaded' ? `<button class="btn btn-sm" type="button" data-unupload="${esc(f.name)}">Remove upload</button>` : ''}</td></tr>`; }).join('')}
-      </tbody></table></div></div>`;
+      <div class="table-wrap" style="margin-top:12px"><table class="ledger"><thead><tr><th>File</th><th>Columns</th><th>Source</th><th class="num">Rows</th><th>Uploaded</th><th></th></tr></thead><tbody>
+      ${files.map(f => { const missingOptional = f.optional && f.source === 'missing'; const [c, m, t] = missingOptional ? ['muted', 'm-none', 'Not provided'] : (SOURCE[f.source] || ['muted', 'm-none', f.source]); return `<tr><td class="mono">${esc(f.name)}${f.optional ? ' <span class="muted small" style="font-family:var(--sans)">optional</span>' : ''}</td><td class="muted small">${esc(f.columns.join(', '))}</td>
+        <td><span class="st ${c}"><span class="marker ${m}"></span>${t}</span></td>
+        <td class="num">${f.rows === undefined ? '–' : fmt.int(f.rows)}</td><td>${f.uploaded_at ? fmt.dateTime(f.uploaded_at) : '<span class="muted">–</span>'}</td>
+        <td class="num">${f.source === 'uploaded' ? `<button class="text-btn" type="button" data-unupload="${esc(f.name)}">Remove upload</button>` : ''}</td></tr>`; }).join('')}
+      </tbody></table></div></section>`;
   }
 
   async function uploadSapFiles(list) {
@@ -981,60 +923,61 @@
     for (const file of list) files.push({ name: file.name.trim().toLowerCase(), content: await file.text() });
     try {
       for (const f of files) await post('/api/data-files', { files: [f] }); // one per request keeps each small
-      toast(`${files.length} file${files.length === 1 ? '' : 's'} uploaded. The next run will use ${files.length === 1 ? 'it' : 'them'}.`, 'ok');
+      toast(`${plural(files.length, 'file')} uploaded. The next run will use ${files.length === 1 ? 'it' : 'them'}.`, 'ok');
     } catch (e) { toast(e.message, 'error'); }
     await route(false);
   }
 
   async function renderRuns(page) {
-    page.innerHTML = `<div class="card">${skeletonTable(5, 5)}</div><div class="card section">${skeletonTable(9, 4)}</div>`;
+    page.innerHTML = `<div class="block panel">${skeletonTable(5, 5)}</div><div class="block panel">${skeletonTable(8, 4)}</div>`;
     const [runs, files] = await Promise.all([get('/api/runs'), get('/api/data-files')]);
     page.innerHTML = `${dataFilesHtml(files)}
-      <div class="section"><div class="section-head"><div><h2>Runs</h2><p>Every run is kept with its cleaning log, numbers, recommendations and decisions.</p></div></div>
-      <div class="card">${runs.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Run</th><th>Trigger</th><th>Status</th><th>AI</th><th class="num">SKUs</th><th class="num">Decided</th><th class="num">Exceptions</th><th>Data as of</th><th></th></tr></thead><tbody>
+      <section class="block"><div class="block-head"><h2>Planning runs</h2><p>Each run keeps its cleaning log, numbers, recommendations and decisions</p></div>
+      <div class="panel">${runs.length ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Run</th><th>Started</th><th>Trigger</th><th>Status</th><th>AI</th><th class="num">SKUs</th><th class="num">Decided</th><th class="num">Exceptions</th><th>Data as of</th><th></th></tr></thead><tbody>
       ${runs.map(r => {
-        const st = RUN_STATUS[r.status] || ['pending', r.status];
-        const ai = r.ai_status === 'rules_only' ? '<span class="status rejected"><span class="dot"></span>Rules only</span>' : r.ai_status === 'partial' ? '<span class="status pending">Partial</span>' : r.ai_status === 'ok' ? `<span class="status pending">${icon('shield')}Gemini</span>` : '–';
-        return `<tr${r.id === S.runId ? ' class="selected"' : ''}><td><b>#${r.id} · ${fmt.date(r.run_date)}</b><div class="muted small nowrap">Started ${fmt.dateTime(r.started_at)}</div></td><td>${r.trigger === 'schedule' ? 'Scheduled' : 'Manual'}</td>
-          <td><span class="status ${st[0]}"><span class="dot"></span>${st[1]}</span>${r.status === 'running' && r.progress ? `<div class="small muted">${esc(r.progress)}</div>` : ''}${r.error ? `<div class="small" style="color:var(--red);max-width:320px;margin-top:4px">${esc(r.error)}</div>` : ''}</td><td>${ai}</td>
-          <td class="num">${r.counts.skus || 0}</td><td class="num">${(r.counts.decided || 0)}</td><td class="num">${r.counts.exceptions || 0}${r.counts.open_exceptions ? ` <span class="muted small">(${r.counts.open_exceptions} open)</span>` : ''}</td><td>${fmt.date(r.data_as_of)}</td>
-          <td class="num nowrap">${r.status === 'ready' || r.status === 'po_created' ? `<button class="btn btn-sm" type="button" data-open-run="${r.id}">Open</button> ` : ''}${r.status !== 'running' ? `<button class="btn btn-sm btn-ghost" type="button" data-log-run="${r.id}">Cleaning log</button>` : ''}</td></tr>`;
-      }).join('')}</tbody></table></div>` : emptyState('history', 'No runs yet', 'Click <b>Run now</b> at the top right to make the first run.')}</div></div>`;
+        const [c, m, t] = RUN_STATUS[r.status] || ['muted', 'm-none', r.status];
+        const ai = r.ai_status === 'rules_only' ? '<span class="st red"><span class="marker m-red"></span>Rules only</span>' : r.ai_status === 'partial' ? '<span class="st amber"><span class="marker m-amber"></span>Partial</span>' : r.ai_status === 'ok' ? '<span class="st muted">Gemini + rules</span>' : '–';
+        return `<tr${r.id === S.runId ? ' class="selected"' : ''}><td><b>Run ${r.id}</b><div class="muted small">${fmt.date(r.run_date)}</div></td><td class="nowrap">${fmt.dateTime(r.started_at)}</td><td>${r.trigger === 'schedule' ? 'Scheduled' : 'Manual'}</td>
+          <td><span class="st ${c}"><span class="marker ${m}"></span>${t}</span>${r.status === 'running' && r.progress ? `<div class="small muted">${esc(r.progress)}</div>` : ''}${r.error ? `<div class="small" style="color:var(--red);max-width:300px;margin-top:3px">${esc(r.error)}</div>` : ''}</td><td>${ai}</td>
+          <td class="num">${r.counts.skus || 0}</td><td class="num">${(r.counts.decided || 0)}</td><td class="num">${r.counts.exceptions || 0}${r.counts.open_exceptions ? ` <span class="muted">(${r.counts.open_exceptions} open)</span>` : ''}</td><td>${fmt.date(r.data_as_of)}</td>
+          <td class="num nowrap">${r.status === 'ready' || r.status === 'po_created' ? `<button class="btn btn-sm" type="button" data-open-run="${r.id}">Open</button> ` : ''}${r.status !== 'running' ? `<button class="text-btn" type="button" data-log-run="${r.id}">Cleaning log</button>` : ''}</td></tr>`;
+      }).join('')}</tbody></table></div>` : emptyState('No runs yet', 'Nothing has run yet', 'Click <b>Run now</b> in the masthead to make the first run.')}</div></section>`;
     Motion.rows($$('tbody tr', page));
   }
 
   async function showCleaningLog(runId) {
-    openModal(`Cleaning log · run #${runId}`, `<div style="padding:16px">${skeletonTable(6, 4)}</div>`);
+    openModal(`Cleaning log · run ${runId}`, `<div style="padding:16px">${skeletonTable(6, 4)}</div>`);
     try {
       const rows = await get(`/api/runs/${runId}/cleaning`);
-      $('#modal-body').innerHTML = rows.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>File / row</th><th>SKU · week</th><th>Problem</th><th>Original</th><th>New</th><th>Fix</th><th>Reason</th></tr></thead><tbody>
-        ${rows.map(l => `<tr><td class="small">${esc(l.file)}${l.row_ref ? ` · ${l.row_ref}` : ''}</td><td class="small nowrap">${esc(l.sku_id || '–')}${l.week ? ' · ' + esc(l.week) : ''}</td><td class="small"><b>${esc(String(l.problem_type).replace(/_/g, ' ').toLowerCase())}</b><div class="muted">${esc(l.details || '')}</div></td>
-        <td class="small">${esc(l.original_value ?? '')}</td><td class="small">${esc(l.new_value ?? '')}</td><td class="small nowrap">${l.fix === 'cannot_fix' ? '<span class="flag flag-EXCEPTION">Sent to Raghav</span>' : esc(String(l.fix).replace(/_/g, ' '))}</td>
+      $('#modal-body').innerHTML = rows.length ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>File · row</th><th>SKU · week</th><th>Problem</th><th>Original</th><th>New</th><th>Fix</th><th>Reason</th></tr></thead><tbody>
+        ${rows.map(l => `<tr><td class="mono small">${esc(l.file)}${l.row_ref ? ` · ${l.row_ref}` : ''}</td><td class="mono small nowrap">${esc(l.sku_id || '–')}${l.week ? ' · ' + esc(l.week) : ''}</td><td class="small"><b style="font-weight:500">${esc(String(l.problem_type).replace(/_/g, ' ').toLowerCase())}</b><div class="muted">${esc(l.details || '')}</div></td>
+        <td class="mono small">${esc(l.original_value ?? '')}</td><td class="mono small">${esc(l.new_value ?? '')}</td><td class="small nowrap">${l.fix === 'cannot_fix' ? '<span class="st violet"><span class="marker m-violet"></span>Sent to Raghav</span>' : esc(String(l.fix).replace(/_/g, ' '))}</td>
         <td class="small">${esc(l.reason || '')}<div class="muted">${l.source === 'gemini' ? 'Proposed by Gemini' : l.source === 'check' ? 'Check in code' : 'Default fix'}</div></td></tr>`).join('')}
-      </tbody></table></div>` : `<div class="modal-body pad">${emptyState('checkCircle', 'Nothing was changed', 'The data passed every check in this run.')}</div>`;
-    } catch (e) { $('#modal-body').innerHTML = `<div class="modal-body pad"><div class="notice error">${icon('alert')}<div>${esc(e.message)}</div></div></div>`; }
+      </tbody></table></div>` : emptyState('Clean', 'Nothing was changed', 'The data passed every check in this run.');
+    } catch (e) { $('#modal-body').innerHTML = `<div style="padding:20px"><div class="note-line is-error">${icon('alert')}<div class="grow">${esc(e.message)}</div></div></div>`; }
   }
 
   // ---------------------------------------------------------------------------
-  // Metrics page
+  // Metrics
   // ---------------------------------------------------------------------------
-  const C = { accent: '#0e5f59', grid: '#eceeeb', axis: '#c9cfca', text: '#62707a', band: 'rgba(98,112,122,0.10)', bandLine: 'rgba(98,112,122,0.45)' };
+  const C = { ink: '#15181b', accent: '#0f4c3a', grid: '#ebe9e2', axis: '#15181b', text: '#6b7279', band: 'rgba(107,114,121,0.10)', bandLine: 'rgba(107,114,121,0.5)' };
 
   function chartDefaults() {
     if (!window.Chart) return;
-    Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
+    Chart.defaults.font.family = "'IBM Plex Sans', 'Segoe UI', sans-serif";
     Chart.defaults.font.size = 12;
     Chart.defaults.color = C.text;
     Chart.defaults.borderColor = C.grid;
-    Chart.defaults.animation = motionOn() ? { duration: 400, easing: 'easeOutQuad' } : false;
-    Chart.defaults.plugins.legend.labels.boxWidth = 9;
-    Chart.defaults.plugins.legend.labels.boxHeight = 9;
-    Chart.defaults.plugins.legend.labels.useBorderRadius = true;
-    Chart.defaults.plugins.legend.labels.borderRadius = 2;
+    Chart.defaults.animation = motionOn() ? { duration: 400, easing: 'easeOutQuart' } : false;
     Chart.defaults.plugins.legend.align = 'start';
-    Chart.defaults.plugins.tooltip.backgroundColor = '#15212a';
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.boxHeight = 8;
+    Chart.defaults.plugins.legend.labels.padding = 14;
+    Chart.defaults.plugins.tooltip.backgroundColor = C.ink;
     Chart.defaults.plugins.tooltip.padding = 10;
-    Chart.defaults.plugins.tooltip.cornerRadius = 6;
+    Chart.defaults.plugins.tooltip.cornerRadius = 2;
+    Chart.defaults.plugins.tooltip.titleFont = { family: "'IBM Plex Mono', monospace", size: 11 };
+    Chart.defaults.plugins.tooltip.bodyFont = { family: "'IBM Plex Sans', sans-serif", size: 12 };
     Chart.defaults.interaction = { mode: 'index', intersect: false };
     Chart.defaults.maintainAspectRatio = false;
   }
@@ -1043,8 +986,9 @@
     if (!el || !window.Chart) return;
     S.charts.push(new Chart(el, cfg));
   }
-  const xAxis = { grid: { display: false }, border: { color: C.axis } };
-  const yAxis = (extra = {}) => ({ beginAtZero: true, border: { display: false }, grid: { color: C.grid }, ...extra });
+  const tickFont = { family: "'IBM Plex Mono', monospace", size: 11 };
+  const xAxis = { grid: { display: false }, border: { color: C.axis }, ticks: { font: tickFont } };
+  const yAxis = (extra = {}) => ({ beginAtZero: true, border: { display: false }, grid: { color: C.grid }, ...extra, ticks: { font: tickFont, maxTicksLimit: 5, ...(extra.ticks || {}) } });
 
   // Bars with the pre-system baseline drawn as a shaded band across the whole chart.
   function bandChart(id, labels, values, band, label) {
@@ -1057,23 +1001,23 @@
         ctx.fillStyle = C.band;
         ctx.fillRect(a.left, top, a.right - a.left, bottom - top);
         ctx.strokeStyle = C.bandLine;
-        ctx.setLineDash([4, 3]);
+        ctx.setLineDash([3, 3]);
         ctx.lineWidth = 1;
         for (const yy of [top, bottom]) { ctx.beginPath(); ctx.moveTo(a.left, yy); ctx.lineTo(a.right, yy); ctx.stroke(); }
         ctx.setLineDash([]);
-        ctx.fillStyle = '#62707a';
-        ctx.font = "11px 'Inter', sans-serif";
+        ctx.fillStyle = C.text;
+        ctx.font = "11px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = 'right';
-        ctx.fillText('Baseline before system', a.right - 6, top - 5);
+        ctx.fillText('Baseline before this system', a.right - 6, top - 6);
         ctx.restore();
       },
     };
     makeChart(id, {
       type: 'bar',
-      data: { labels, datasets: [{ label, data: values, backgroundColor: C.accent, borderRadius: 4, maxBarThickness: 44 }] },
+      data: { labels, datasets: [{ label, data: values, backgroundColor: C.accent, maxBarThickness: 40 }] },
       options: {
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${label}: ${fmt.inr(c.parsed.y)}` } } },
-        scales: { y: yAxis({ suggestedMax: band[1] * 1.2, ticks: { callback: v => fmt.inr(v) } }), x: xAxis },
+        scales: { y: yAxis({ suggestedMax: band[1] * 1.25, ticks: { callback: v => fmt.inr(v) } }), x: xAxis },
       },
       plugins: [bandPlugin],
     });
@@ -1085,79 +1029,78 @@
     const m = await get('/api/metrics');
     chartDefaults();
     const runs = m.runs;
-    const labels = runs.map(r => `#${r.run_id} · ${fmt.dateShort(r.run_date)}`);
+    const labels = runs.map(r => `Run ${r.run_id}`);
     const last = [...runs].reverse().find(r => r.decided) || runs[runs.length - 1];
     const b = m.business;
     const base = m.baseline || {};
     const ageLimit = (m.kill_criteria || []).find(k => k.metric === 'data_age_days')?.above;
     const maxReason = Math.max(1, ...m.top_override_reasons.map(r => r.count));
-    const chart = (id, title, sub, aria) => `<div class="card chart-card"><h3>${title}</h3><div class="sub">${sub}</div><div class="chart-box"><canvas id="${id}" role="img" aria-label="${aria}"></canvas></div></div>`;
+    const chart = (id, title, sub, aria) => `<div class="panel chart-panel"><div class="panel-head"><h2>${title}</h2><p>${sub}</p></div><div class="panel-body"><div class="chart-box"><canvas id="${id}" role="img" aria-label="${aria}"></canvas></div></div></div>`;
     page.innerHTML = `
-      ${m.warnings.length ? m.warnings.map(w => `<div class="notice warn" style="margin-bottom:8px">${icon('alert')}<div class="notice-body"><b>Warning:</b> ${esc(w.message)}</div></div>`).join('') : `<div class="notice ok">${icon('checkCircle')}<div class="notice-body">No kill-criteria limits crossed. Limits are set in settings.yaml.</div></div>`}
+      ${m.warnings.length ? m.warnings.map(w => `<div class="block note-line is-warn">${icon('alert')}<div class="grow"><b>Warning.</b> ${esc(w.message)}</div></div>`).join('') : `<div class="block note-line is-ok">${icon('check')}<div class="grow">No kill-criteria limits crossed. The limits are set in settings.yaml.</div></div>`}
       ${runs.length ? `
-      <div class="stat-grid section">
-        ${statTile({ label: 'Approved unchanged', value: Math.round((last?.approved_unchanged_pct ?? 0) * 100), unit: '%', blank: last?.approved_unchanged_pct == null, iconName: 'checkCircle', tone: 'green', sub: last ? `Latest reviewed run #${last.run_id} · ${last.decided} decisions` : '' })}
-        ${statTile({ label: 'Override rate', value: Math.round((last?.override_rate ?? 0) * 100), unit: '%', blank: last?.override_rate == null, iconName: 'sliders', tone: 'blue', sub: 'Changed, rejected or alternative' })}
-        ${statTile({ label: 'Gemini vs rules mismatch', value: Math.round((last?.mismatch_rate ?? 0) * 100), unit: '%', blank: last?.mismatch_rate == null, iconName: 'cpu', tone: 'violet', sub: last?.mismatch_rate == null ? 'Gemini not used in that run' : 'Of the SKUs Gemini answered' })}
-        ${statTile({ label: 'Review time', value: Math.round(last?.review_minutes ?? 0), unit: ' min', blank: last?.review_minutes == null, iconName: 'clock', sub: `Data age at decision: ${last?.data_age_days == null ? '–' : fmt.dec1(last.data_age_days) + ' days'}` })}
-      </div>
-      <div class="chart-grid section">
-        ${chart('ch-approve', 'Approvals and overrides', 'Share of decided recommendations, per run', 'Approval and override rate per run')}
+      <section class="block figures">
+        ${figure({ label: 'Approved unchanged', value: Math.round((last?.approved_unchanged_pct ?? 0) * 100), unit: '%', blank: last?.approved_unchanged_pct == null, note: last ? `Latest reviewed run ${last.run_id} · ${plural(last.decided, 'decision')}` : '' })}
+        ${figure({ label: 'Override rate', value: Math.round((last?.override_rate ?? 0) * 100), unit: '%', blank: last?.override_rate == null, note: 'Changed, rejected or alternative' })}
+        ${figure({ label: 'Gemini vs rules mismatch', value: Math.round((last?.mismatch_rate ?? 0) * 100), unit: '%', blank: last?.mismatch_rate == null, note: last?.mismatch_rate == null ? 'Gemini not used in that run' : 'Of the SKUs Gemini answered' })}
+        ${figure({ label: 'Review time', value: Math.round(last?.review_minutes ?? 0), unit: ' min', blank: last?.review_minutes == null, note: `Data age at decision: ${last?.data_age_days == null ? '–' : fmt.dec1(last.data_age_days) + ' days'}` })}
+      </section>
+      <section class="block chart-grid">
+        ${chart('ch-approve', 'Approvals and overrides', 'Share of decided lines, per run', 'Approval and override rate per run')}
         ${chart('ch-exc', 'Exceptions by type', 'Count per run', 'Exceptions by type per run')}
-        ${chart('ch-mismatch', 'Gemini vs rules mismatch rate', 'Share of SKUs where Gemini disagreed with the rule checker', 'Mismatch rate per run')}
+        ${chart('ch-mismatch', 'Gemini vs rules mismatch', 'Share of SKUs where the answers differed', 'Mismatch rate per run')}
         ${chart('ch-review', 'Review time', 'Minutes spent reviewing, per run', 'Review minutes per run')}
-        ${chart('ch-age', 'Data age at decision', `Days between the stock date and the first decision${ageLimit ? ` · dashed line: ${ageLimit}-day limit` : ''}`, 'Data age at decision per run')}
-        <div class="card chart-card"><h3>Most common override reasons</h3><div class="sub">What Raghav's judgment adds beyond the rules</div>
-          ${m.top_override_reasons.length ? `<div class="bar-list">${m.top_override_reasons.map(r => `<div class="bar-row"><span class="name" title="${esc(r.reason)}">${esc(r.reason)}</span><span class="val">${r.count}</span><span class="track"><span style="width:${(r.count / maxReason) * 100}%"></span></span></div>`).join('')}</div>` : emptyState('sliders', 'No overrides yet', 'Reasons appear here once quantities are changed or lines rejected.')}
+        ${chart('ch-age', 'Data age at decision', `Days from stock date to first decision${ageLimit ? ` · limit ${ageLimit} days` : ''}`, 'Data age at decision per run')}
+        <div class="panel"><div class="panel-head"><h2>Most common override reasons</h2><p>Judgment the rules do not yet capture</p></div><div class="panel-body">
+          ${m.top_override_reasons.length ? `<div class="hbar-list">${m.top_override_reasons.map(r => `<div class="hbar"><span>${esc(r.reason)}</span><span class="v">${r.count}</span><span class="t"><span style="width:${(r.count / maxReason) * 100}%"></span></span></div>`).join('')}</div>` : emptyState('None yet', 'No overrides yet', 'Reasons appear here once quantities are changed or lines rejected.')}
+        </div></div>
+      </section>` : `<div class="block panel">${emptyState('No data yet', 'No runs to measure yet', 'Metrics appear after the first run is reviewed.')}</div>`}
+      <section class="block"><div class="block-head"><h2>Business results</h2><p>Against the quarterly baseline before this system</p></div>
+        <div class="chart-grid">
+          <div class="panel"><div class="panel-head"><h2>Stockout lost sales per quarter</h2><p>Baseline ${fmt.inr(base.stockout_lost_sales_per_quarter?.[0])}–${fmt.inr(base.stockout_lost_sales_per_quarter?.[1])}</p></div><div class="panel-body"><div class="chart-box">${b.quarters.length ? '<canvas id="ch-stockout" role="img" aria-label="Stockout lost sales per quarter versus baseline"></canvas>' : emptyState('No results yet', 'Nothing uploaded', 'Add monthly figures below.')}</div></div></div>
+          <div class="panel"><div class="panel-head"><h2>Write-offs per quarter</h2><p>Baseline ${fmt.inr(base.writeoffs_per_quarter?.[0])}–${fmt.inr(base.writeoffs_per_quarter?.[1])}</p></div><div class="panel-body"><div class="chart-box">${b.quarters.length ? '<canvas id="ch-writeoff" role="img" aria-label="Write-offs per quarter versus baseline"></canvas>' : emptyState('No results yet', 'Nothing uploaded', 'Add monthly figures below.')}</div></div></div>
         </div>
-      </div>` : `<div class="card section">${emptyState('chart', 'No runs to measure yet', 'Metrics appear after the first run is reviewed.')}</div>`}
-      <div class="section-head section"><div><h2>Business results</h2><p>Monthly stockout lost sales and write-offs against the quarterly baseline before this system.</p></div></div>
-      <div class="chart-grid">
-        <div class="card chart-card"><h3>Stockout lost sales per quarter</h3><div class="sub">Baseline ${fmt.inr(base.stockout_lost_sales_per_quarter?.[0])}–${fmt.inr(base.stockout_lost_sales_per_quarter?.[1])} per quarter (shaded)</div><div class="chart-box">${b.quarters.length ? '<canvas id="ch-stockout" role="img" aria-label="Stockout lost sales per quarter versus baseline"></canvas>' : emptyState('chart', 'No results uploaded', 'Upload monthly figures below to compare against the baseline.')}</div></div>
-        <div class="card chart-card"><h3>Write-offs per quarter</h3><div class="sub">Baseline ${fmt.inr(base.writeoffs_per_quarter?.[0])}–${fmt.inr(base.writeoffs_per_quarter?.[1])} per quarter (shaded)</div><div class="chart-box">${b.quarters.length ? '<canvas id="ch-writeoff" role="img" aria-label="Write-offs per quarter versus baseline"></canvas>' : emptyState('chart', 'No results uploaded', 'Upload monthly figures below to compare against the baseline.')}</div></div>
-      </div>
-      ${b.quarters.some(q => q.months < 3) ? '<p class="muted small" style="margin-top:8px">Quarters with fewer than 3 months uploaded are partial and will look lower than they are.</p>' : ''}
-      <div class="card card-pad section">
-        <div class="section-head" style="margin-bottom:12px"><div><h3>Add business results</h3><p>Upload a CSV (Month, Stockout_Lost_Sales, Writeoffs) or add one month. <a href="/api/business-results/template.csv" download>Download a template</a>.</p></div>
-          <label class="btn" for="br-file">${icon('upload')}Upload CSV<input id="br-file" type="file" accept=".csv,text/csv" hidden></label></div>
-        <div class="upload-row">
+        ${b.quarters.some(q => q.months < 3) ? '<p class="muted small" style="margin-top:10px">Quarters with fewer than three months uploaded are partial and will look lower than they are.</p>' : ''}
+      </section>
+      <section class="block panel">
+        <div class="panel-head"><h2>Add business results</h2><div style="display:flex;gap:16px;align-items:center"><a class="text-btn" href="/api/business-results/template.csv" download>Download template</a><label class="btn btn-sm" for="br-file">${icon('upload')}Upload CSV<input id="br-file" type="file" accept=".csv,text/csv" hidden></label></div></div>
+        <div class="panel-body"><div class="form-row">
           <div class="field"><label for="br-month">Month</label><input class="input" id="br-month" type="month"></div>
-          <div class="field"><label for="br-stock">Stockouts (₹)</label><input class="input" id="br-stock" type="number" min="0" step="1000" placeholder="e.g. 650000"></div>
-          <div class="field"><label for="br-wo">Write-offs (₹)</label><input class="input" id="br-wo" type="number" min="0" step="1000" placeholder="e.g. 350000"></div>
+          <div class="field"><label for="br-stock">Stockout lost sales (₹)</label><input class="input mono" id="br-stock" type="number" min="0" step="1000" placeholder="650000"></div>
+          <div class="field"><label for="br-wo">Write-offs (₹)</label><input class="input mono" id="br-wo" type="number" min="0" step="1000" placeholder="350000"></div>
           <button class="btn btn-primary" type="button" data-action="save-br" style="height:38px">Save month</button>
-        </div>
-      </div>`;
-    animateStats(page);
-    Motion.rows($$('.chart-card, .stat', page));
+        </div></div>
+      </section>`;
+    animateNumbers(page);
 
     if (runs.length) {
       const pctTicks = { callback: v => fmt.pct(v) };
       makeChart('ch-approve', {
         type: 'line',
         data: { labels, datasets: [
-          { label: 'Approved unchanged', data: runs.map(r => r.approved_unchanged_pct), borderColor: SERIES[0], backgroundColor: SERIES[0], borderWidth: 2, pointRadius: 4, pointHoverRadius: 5, spanGaps: true },
-          { label: 'Override rate', data: runs.map(r => r.override_rate), borderColor: SERIES[1], backgroundColor: SERIES[1], borderWidth: 2, pointRadius: 4, pointHoverRadius: 5, spanGaps: true },
+          { label: 'Approved unchanged', data: runs.map(r => r.approved_unchanged_pct), borderColor: SERIES[0], backgroundColor: SERIES[0], borderWidth: 2, pointRadius: 4, pointStyle: 'rect', spanGaps: true },
+          { label: 'Override rate', data: runs.map(r => r.override_rate), borderColor: SERIES[1], backgroundColor: SERIES[1], borderWidth: 2, pointRadius: 4, pointStyle: 'rect', spanGaps: true },
         ] },
-        options: { scales: { y: yAxis({ max: 1, ticks: pctTicks }), x: xAxis }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt.pct(c.parsed.y)}` } } } },
+        options: { scales: { y: yAxis({ max: 1, ticks: pctTicks }), x: xAxis }, plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'rect' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt.pct(c.parsed.y)}` } } } },
       });
       const types = EXC_ORDER.filter(t => runs.some(r => r.exceptions_by_type[t]));
       makeChart('ch-exc', {
         type: 'bar',
-        data: { labels, datasets: (types.length ? types : ['DATA_ISSUE']).map(t => ({ label: EXC_INFO[t].title, data: runs.map(r => r.exceptions_by_type[t] || 0), backgroundColor: SERIES[EXC_ORDER.indexOf(t)], borderColor: '#fff', borderWidth: { top: 2 }, borderRadius: 3, borderSkipped: false, maxBarThickness: 40 })) },
+        data: { labels, datasets: (types.length ? types : ['DATA_ISSUE']).map(t => ({ label: EXC_INFO[t].title, data: runs.map(r => r.exceptions_by_type[t] || 0), backgroundColor: SERIES[EXC_ORDER.indexOf(t)], borderColor: '#fff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 36 })) },
         options: { scales: { x: { ...xAxis, stacked: true }, y: yAxis({ stacked: true, ticks: { precision: 0 } }) } },
       });
       makeChart('ch-mismatch', {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Mismatch rate', data: runs.map(r => r.mismatch_rate), borderColor: C.accent, backgroundColor: C.accent, borderWidth: 2, pointRadius: 4, spanGaps: false }] },
+        data: { labels, datasets: [{ label: 'Mismatch rate', data: runs.map(r => r.mismatch_rate), borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2, pointRadius: 4, pointStyle: 'rect', spanGaps: false }] },
         options: { scales: { y: yAxis({ suggestedMax: 0.3, ticks: pctTicks }), x: xAxis }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `Mismatch: ${fmt.pct(c.parsed.y)}` } } } },
       });
       makeChart('ch-review', {
         type: 'bar',
-        data: { labels, datasets: [{ label: 'Review minutes', data: runs.map(r => r.review_minutes), backgroundColor: C.accent, borderRadius: 4, maxBarThickness: 40 }] },
+        data: { labels, datasets: [{ label: 'Review minutes', data: runs.map(r => r.review_minutes), backgroundColor: C.accent, maxBarThickness: 36 }] },
         options: { scales: { y: yAxis({ title: { display: true, text: 'minutes' } }), x: xAxis }, plugins: { legend: { display: false } } },
       });
-      const ageSets = [{ label: 'Data age (days)', data: runs.map(r => r.data_age_days), backgroundColor: C.accent, borderRadius: 4, maxBarThickness: 40 }];
-      if (ageLimit) ageSets.push({ type: 'line', label: `Limit (${ageLimit} days)`, data: runs.map(() => ageLimit), borderColor: '#b0413a', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 });
+      const ageSets = [{ label: 'Data age (days)', data: runs.map(r => r.data_age_days), backgroundColor: C.accent, maxBarThickness: 36 }];
+      if (ageLimit) ageSets.push({ type: 'line', label: `Limit (${ageLimit} days)`, data: runs.map(() => ageLimit), borderColor: '#a3352b', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 });
       makeChart('ch-age', {
         type: 'bar',
         data: { labels, datasets: ageSets },
@@ -1174,13 +1117,13 @@
   async function saveBusinessResults(body) {
     try {
       const r = await post('/api/business-results', body);
-      toast(`Saved ${r.saved} month${r.saved === 1 ? '' : 's'} of results.`, 'ok');
+      toast(`Saved ${plural(r.saved, 'month')} of results.`, 'ok');
       await route(false);
     } catch (e) { toast(e.message, 'error'); }
   }
 
   // ---------------------------------------------------------------------------
-  // Rules page
+  // Rules
   // ---------------------------------------------------------------------------
   // Defaults the brief left open; listed for Raghav to confirm, with the current value.
   function toConfirm(p) {
@@ -1188,9 +1131,9 @@
     return [
       ['"Average weekly sales" means the 12-week average.', p.average_weekly_sales === 'avg_4w' ? '4-week average' : '12-week average'],
       ['Festival uplift multiplies average weekly sales for the weeks-of-cover checks.', `×${p.festival_uplift.multiplier}`],
-      ['The high-demand check compares raw sales (no festival uplift).', p.high_demand.apply_festival_uplift ? 'uplift applied' : 'raw sales'],
-      ['How flags combine into an action (table).', `${(p.flag_combinations || []).length} combinations`],
-      ['Sudden swing: latest week this far from the 4-week average is an exception.', fmt.pct(p.exceptions?.sudden_swing_threshold)],
+      ['The high-demand check compares raw sales, without the uplift.', p.high_demand.apply_festival_uplift ? 'uplift applied' : 'raw sales'],
+      ['How flags combine into an action (table opposite).', `${(p.flag_combinations || []).length} combinations`],
+      ['Sudden swing: the latest week this far from the 4-week average is an exception.', fmt.pct(p.exceptions?.sudden_swing_threshold)],
     ];
   }
 
@@ -1199,35 +1142,34 @@
     const r = await get('/api/rules');
     const p = r.parsed || {};
     const items = p.high_demand ? [
-      ['1', 'High demand', `4-week average more than ${fmt.pct(p.high_demand.above_12w_average_by)} above the 12-week average`, `${p.high_demand.reorder_multiplier}× std`],
-      ['2', 'Stockout risk', 'Stock below this many weeks of average weekly sales', `< ${p.stockout_risk.min_weeks_of_cover} wk`],
-      ['3', 'Overstock risk', 'Stock above this many weeks of average weekly sales', `> ${p.overstock_risk.max_weeks_of_cover} wk`],
-      ['4', 'Festival uplift', 'Average weekly sales multiplied in festival months (calendar.csv)', `×${p.festival_uplift.multiplier}${p.festival_uplift.enabled === false ? ' (off)' : ''}`],
-      ['5', 'Perishables', `"${p.perishables.perishability_value}" perishability uses tighter cover limits`, `${p.perishables.min_weeks_of_cover}–${p.perishables.max_weeks_of_cover} wk`],
-      ['A', 'Average weekly sales', 'Which average the stock-cover checks use', p.average_weekly_sales === 'avg_4w' ? '4-week' : '12-week'],
-      ['N', 'New launch', 'Fewer weeks of history than this go to Raghav', `< ${p.exceptions?.new_launch_min_weeks} wk`],
-      ['S', 'Sudden swing', 'Latest week this far from the 4-week average goes to Raghav', fmt.pct(p.exceptions?.sudden_swing_threshold)],
+      ['01', 'High demand', `4-week average more than ${fmt.pct(p.high_demand.above_12w_average_by)} above the 12-week average`, `${p.high_demand.reorder_multiplier}× standard`],
+      ['02', 'Stockout risk', 'Stock below this many weeks of average weekly sales', `< ${p.stockout_risk.min_weeks_of_cover} wk`],
+      ['03', 'Overstock risk', 'Stock above this many weeks of average weekly sales', `> ${p.overstock_risk.max_weeks_of_cover} wk`],
+      ['04', 'Festival uplift', 'Average weekly sales multiplied in festival months (calendar.csv)', `×${p.festival_uplift.multiplier}${p.festival_uplift.enabled === false ? ' (off)' : ''}`],
+      ['05', 'Perishables', `"${p.perishables.perishability_value}" perishability uses tighter cover limits`, `${p.perishables.min_weeks_of_cover}–${p.perishables.max_weeks_of_cover} wk`],
+      ['—', 'Average weekly sales', 'Which average the stock-cover checks use', p.average_weekly_sales === 'avg_4w' ? '4-week' : '12-week'],
+      ['—', 'New launch', 'Less history than this goes to Raghav', `< ${p.exceptions?.new_launch_min_weeks} wk`],
+      ['—', 'Sudden swing', 'Latest week this far from the 4-week average goes to Raghav', fmt.pct(p.exceptions?.sudden_swing_threshold)],
     ] : [];
     page.innerHTML = `
-      <p class="muted" style="margin-bottom:14px">${r.source === 'database' ? "Raghav's planning rules, saved online (edited on this page)." : `Raghav's planning rules, stored in <b>${esc(r.path)}</b>.`} Edit the numbers here${S.app?.cloud ? '' : ' or in the file'}; changes apply from the next run. No code changes needed.</p>
-      ${r.problems.length ? `<div class="notice error" style="margin-bottom:16px">${icon('alert')}<div class="notice-body"><b>The rules file has a problem:</b> ${esc(r.problems.join(' '))}</div></div>` : ''}
-      <div class="rules-grid">
+      <p class="block lede">${r.source === 'database' ? "Raghav's planning rules, saved online from this page." : `Raghav's planning rules, kept in <span class="mono">${esc(r.path)}</span>.`} Edit the numbers here${S.app?.cloud ? '' : ' or in the file'}; changes apply from the next run, with no code changes.</p>
+      ${r.problems.length ? `<div class="block note-line is-error">${icon('alert')}<div class="grow"><b>The rules file has a problem.</b> ${esc(r.problems.join(' '))}</div></div>` : ''}
+      <div class="block rules-layout">
         <div>
-          <div class="card"><div class="card-head"><div><h2>Current rules</h2><p>What the rule checker applies to every SKU.</p></div></div>
-            <div class="rule-cards">${items.map(([n, t, d, v]) => `<div class="rule-card"><div class="rh"><span class="rn">${n}</span><span class="rt">${esc(t)}</span></div><div class="rd">${esc(d)}</div><div class="rv">${esc(v)}</div></div>`).join('')}</div></div>
-          <div class="card section"><div class="card-head"><div><h2>Flag combinations</h2><p>How flags turn into an action and quantity.</p></div></div><div class="table-wrap"><table class="data"><thead><tr><th>Flags</th><th>Action</th><th class="num">× standard</th></tr></thead><tbody>
-            ${(p.flag_combinations || []).map(c => `<tr><td>${flagsHtml(c.flags)}</td><td>${c.action === 'EXCEPTION' ? `<span class="flag flag-EXCEPTION">${icon('exception')}Exception for Raghav</span>` : actionHtml(c.action, 0)}</td><td class="num">${c.quantity_multiplier}</td></tr>`).join('')}
-          </tbody></table></div></div>
-          <div class="card card-pad section"><h2>To confirm with Raghav</h2><p class="muted small" style="margin:4px 0 6px">Defaults chosen where the brief was not specific; marked “TO CONFIRM” in the file.</p>
-            <ul class="confirm-list">${toConfirm(p).map(([q, v]) => `<li>${icon('info')}<span>${esc(q)}</span><span class="now">${esc(v)}</span></li>`).join('')}</ul>
-          </div>
+          <section class="panel"><div class="panel-head"><h2>Rules in force</h2><p>Applied to every SKU by the rule checker</p></div>
+            ${items.map(([n, t, d, v]) => `<div class="rule-row"><span class="no">${n}</span><div><div class="t">${esc(t)}</div><div class="d">${esc(d)}</div></div><span class="v">${esc(v)}</span></div>`).join('')}</section>
+          <section class="panel" style="margin-top:22px"><div class="panel-head"><h2>Flag combinations</h2><p>How flags become an action</p></div><div class="table-wrap"><table class="ledger"><thead><tr><th>Flags</th><th>Action</th><th class="num">× standard</th></tr></thead><tbody>
+            ${(p.flag_combinations || []).map(c => `<tr><td>${c.flags.length ? `<div class="flags">${c.flags.map(flagChip).join('')}</div>` : '<span class="flag flag-NONE">None</span>'}</td><td>${c.action === 'EXCEPTION' ? '<span class="st violet"><span class="marker m-violet"></span>Exception for Raghav</span>' : `<span class="rec">${actionText(c.action)}</span>`}</td><td class="num">${c.quantity_multiplier}</td></tr>`).join('')}
+          </tbody></table></div></section>
+          <section class="panel" style="margin-top:22px"><div class="panel-head"><h2>To confirm with Raghav</h2><p>Defaults chosen where the brief was not specific</p></div>
+            <ul class="confirm">${toConfirm(p).map(([q, v]) => `<li><span>${esc(q)}</span><span class="now">${esc(v)}</span></li>`).join('')}</ul></section>
         </div>
-        <div class="card"><div class="card-head"><div><h2>Edit rules.yaml</h2><p>Only change the numbers and words after the colons.${S.app?.cloud ? '' : ' A copy of the previous file is kept as rules.yaml.bak.'}</p></div><div style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-action="reset-rules">Undo edits</button><button class="btn btn-sm btn-primary" type="button" data-action="save-rules">${icon('check')}Save rules</button></div></div>
-          <div class="card-pad" style="padding-top:14px"><textarea class="textarea rules-editor" id="rules-text" spellcheck="false" aria-label="rules.yaml contents">${esc(r.text)}</textarea><div class="field-error" id="rules-err" hidden style="margin-top:8px"></div></div>
-        </div>
+        <section class="panel"><div class="panel-head"><h2>rules.yaml</h2><div style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-action="reset-rules">Undo edits</button><button class="btn btn-sm btn-primary" type="button" data-action="save-rules">Save rules</button></div></div>
+          <textarea class="textarea editor" id="rules-text" spellcheck="false" aria-label="rules.yaml contents">${esc(r.text)}</textarea>
+          <div class="panel-foot">Only change the numbers and words after the colons.${S.app?.cloud ? '' : ' The previous version is kept as rules.yaml.bak.'}<div class="field-error" id="rules-err" hidden style="margin-top:6px"></div></div>
+        </section>
       </div>`;
     S.rulesText = r.text;
-    Motion.rows($$('.rule-card', page));
   }
 
   // ---------------------------------------------------------------------------
@@ -1250,8 +1192,8 @@
     return true;
   }
   function showShortcuts() {
-    const rows = [['J or ↓', 'Next row'], ['K or ↑', 'Previous row'], ['Enter', 'Open details panel'], ['A', 'Approve selected row'], ['E', 'Change quantity (opens panel)'], ['R', 'Reject (opens panel, reason required)'], ['Esc', 'Close panel or dialog'], ['/', 'Search SKUs'], ['G then R / X / P / M', 'Go to Review / Exceptions / POs / Metrics'], ['?', 'Show this list']];
-    openModal('Keyboard shortcuts', `<table class="shortcut-table"><tbody>${rows.map(([k, d]) => `<tr><td>${k.split(' ').map(x => (x.length <= 6 && x !== 'or' && x !== 'then' && x !== '/' ? `<kbd>${esc(x)}</kbd>` : esc(x))).join(' ')}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`, true);
+    const rows = [['J or ↓', 'Next row'], ['K or ↑', 'Previous row'], ['Enter', 'Open the detail panel'], ['A', 'Approve the selected row'], ['E', 'Change quantity'], ['R', 'Reject (a reason is required)'], ['Esc', 'Close the panel or dialog'], ['/', 'Search SKUs'], ['G then R / X / P / M', 'Go to Review / Exceptions / POs / Metrics'], ['?', 'Show this list']];
+    openModal('Keyboard shortcuts', `<table class="shortcuts"><tbody>${rows.map(([k, d]) => `<tr><td>${k.split(' ').map(x => (x.length <= 6 && x !== 'or' && x !== 'then' && x !== '/' ? `<kbd>${esc(x)}</kbd>` : esc(x))).join(' ')}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`, true);
   }
 
   // ---------------------------------------------------------------------------
@@ -1261,21 +1203,21 @@
   let firstRoute = true;
   async function route(animate = true) {
     const name = (location.hash.replace(/^#\/?/, '') || 'review').split('?')[0];
-    const fn = PAGES[name] || renderReview;
-    $$('.sidebar nav a').forEach(a => { const on = a.dataset.route === name; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    moveNavIndicator(!firstRoute);
-    setHead(name);
-    if (name !== 'review') closePanel();
+    S.page = PAGES[name] ? name : 'review';
+    const fn = PAGES[S.page];
+    $$('#tabs .tab').forEach(a => { const on = a.dataset.route === S.page; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    moveTabInk(!firstRoute);
+    if (S.page !== 'review') closePanel();
     S.charts.forEach(c => c.destroy()); S.charts = [];
     const page = $('#page');
-    if (animate && ['review', 'exceptions', 'pos'].includes(name) && !S.run) page.innerHTML = skeletonPage();
+    if (animate && !S.run && ['review', 'exceptions', 'pos'].includes(S.page)) page.innerHTML = skeletonPage();
     try {
       await Promise.all([loadState(), firstRoute ? loadRunList() : Promise.resolve()]);
-      if (['review', 'exceptions', 'pos'].includes(name) || (!S.run && S.runId)) await loadRun();
+      if (['review', 'exceptions', 'pos'].includes(S.page) || (!S.run && S.runId)) await loadRun();
       renderHeader();
       await fn(page);
     } catch (e) {
-      page.innerHTML = `<div class="card">${emptyState('alert', 'This page could not be loaded', esc(e.message), '<button class="btn" type="button" data-action="retry">Try again</button>')}</div>`;
+      page.innerHTML = `<div class="block panel">${emptyState('Something went wrong', 'This page could not be loaded', esc(e.message), '<button class="btn" type="button" data-action="retry">Try again</button>')}</div>`;
     }
     if (animate) { Motion.page(page); window.scrollTo(0, 0); }
     firstRoute = false;
@@ -1285,7 +1227,7 @@
   // Events
   // ---------------------------------------------------------------------------
   document.addEventListener('click', async (ev) => {
-    const t = ev.target.closest('button, a, tr.clickable, label.option');
+    const t = ev.target.closest('button, a, tr.clickable, label.opt');
     if (!t) return;
     const act = t.dataset.action;
     if (act === 'run-now' || t.id === 'run-now') return runNow();
@@ -1295,7 +1237,7 @@
     if (act === 'approve-all') {
       const n = reviewRecs().filter(r => r.status === 'pending').length;
       if (!confirm(`Approve all ${n} pending recommendations as they are?`)) return;
-      try { await post(`/api/runs/${S.run.id}/approve-all`); toast(`${n} recommendations approved.`, 'ok'); pingReview(); await loadRun(); renderRecTable(false); refreshRow(-1); Motion.rows($$('#rec-table tbody tr')); } catch (e) { toast(e.message, 'error'); }
+      try { await post(`/api/runs/${S.run.id}/approve-all`); toast(`${plural(n, 'recommendation')} approved.`, 'ok'); pingReview(); await loadRun(); renderRecTable(false); refreshAfterDecision(-1); Motion.rows($$('#rec-table tbody tr')); } catch (e) { toast(e.message, 'error'); }
       return;
     }
     if (act === 'panel-approve') return decide(S.panelRecId, { decision: 'approve' });
@@ -1310,11 +1252,21 @@
     if (act === 'panel-reject') { const reason = panelReason(); if (!reason) return; return decide(S.panelRecId, { decision: 'reject', reason }); }
     if (t.dataset.alt !== undefined) { const reason = panelReason(); if (!reason) return; return decide(S.panelRecId, { decision: 'alternative', alternativeIndex: Number(t.dataset.alt), reason }); }
     if (t.dataset.approve) { ev.stopPropagation(); return decide(Number(t.dataset.approve), { decision: 'approve' }); }
-    if (t.dataset.filter) { S.filter = t.dataset.filter; S.sel = -1; $$('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === t)); moveSegIndicator(true); renderRecTable(true); return; }
+    if (t.dataset.filter) {
+      S.filter = t.dataset.filter; S.sel = -1;
+      $$('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b === t));
+      Motion.ink($('#ftab-ink'), t, true);
+      renderRecTable(true);
+      return;
+    }
     if (t.dataset.sort) { const k = t.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : 1 }; renderRecTable(false); return; }
     if (t.matches('tr.clickable')) { selectRow(Number(t.dataset.i), { scroll: false }); openPanel(Number(t.dataset.id)); return; }
     if (t.dataset.decideExc) return decideException(Number(t.dataset.decideExc));
-    if (t.dataset.reopen) { const e = S.excs.find(x => x.id === Number(t.dataset.reopen)); e.status = 'open'; const card = $(`[data-exc="${e.id}"]`); card.outerHTML = excCardHtml(e); Motion.fade($(`[data-exc="${e.id}"]`)); return; }
+    if (t.dataset.reopen) {
+      const e = S.excs.find(x => x.id === Number(t.dataset.reopen)); e.status = 'open';
+      const card = $(`[data-exc="${e.id}"]`); const no = $$('.case').indexOf(card) + 1;
+      card.outerHTML = caseHtml(e, no); Motion.fade($(`[data-exc="${e.id}"]`)); return;
+    }
     if (act === 'create-pos') return createPOs();
     if (t.dataset.openRun) { S.runId = Number(t.dataset.openRun); S.run = null; location.hash = '#/review'; return; }
     if (t.dataset.logRun) return showCleaningLog(Number(t.dataset.logRun));
@@ -1336,9 +1288,9 @@
       return;
     }
     if (act === 'reset-rules') { $('#rules-text').value = S.rulesText; $('#rules-err').hidden = true; return; }
-    if (t.matches('label.option')) {
-      const card = t.closest('.exc-card');
-      $$('label.option', card).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
+    if (t.matches('label.opt')) {
+      const card = t.closest('.case');
+      $$('label.opt', card).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
     }
   });
 
@@ -1353,9 +1305,9 @@
       reader.onerror = () => toast('The file could not be read.', 'error');
       reader.readAsText(f);
     }
-    if (ev.target.matches('.option input[type=radio]')) {
-      const card = ev.target.closest('.exc-card');
-      $$('label.option', card).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
+    if (ev.target.matches('.opt input[type=radio]')) {
+      const card = ev.target.closest('.case');
+      $$('label.opt', card).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
       if (ev.target.dataset.choice === 'custom') $('[data-custom-qty]', card)?.focus();
     }
   });
@@ -1375,15 +1327,16 @@
   document.addEventListener('input', (ev) => {
     if (ev.target.id === 'rec-search') { S.search = ev.target.value; S.sel = -1; renderRecTable(false); }
     if (ev.target.classList.contains('invalid')) ev.target.classList.remove('invalid');
-    if (ev.target.matches('[data-custom-qty]')) { const radio = ev.target.closest('.option').querySelector('input[type=radio]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (ev.target.matches('[data-custom-qty]')) { const radio = ev.target.closest('.opt').querySelector('input[type=radio]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
   });
 
   $('#panel-backdrop').addEventListener('click', closePanel);
   $('#modal-close').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
   window.addEventListener('hashchange', () => route());
-  window.addEventListener('resize', () => { moveNavIndicator(false); moveSegIndicator(false); });
+  window.addEventListener('resize', () => { moveTabInk(false); Motion.ink($('#ftab-ink'), $('#ftabs .ftab[aria-pressed="true"]'), false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pingReview(); });
+  if (document.fonts?.ready) document.fonts.ready.then(() => { moveTabInk(false); Motion.ink($('#ftab-ink'), $('#ftabs .ftab[aria-pressed="true"]'), false); });
 
   let gPending = false;
   document.addEventListener('keydown', (ev) => {
@@ -1430,7 +1383,7 @@
     try {
       const before = S.app?.latest_run?.id;
       await loadState();
-      if (S.app.latest_run && S.app.latest_run.id !== before) { toast(`A new run (#${S.app.latest_run.id}) is ready. Choose it from the run picker.`); await loadRunList(); }
+      if (S.app.latest_run && S.app.latest_run.id !== before) { toast(`A new run (${S.app.latest_run.id}) is ready. Choose it from the run picker.`); await loadRunList(); }
       renderHeader();
     } catch { /* ignore */ }
   }, 60000);

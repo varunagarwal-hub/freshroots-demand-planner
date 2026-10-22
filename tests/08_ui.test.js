@@ -13,7 +13,8 @@ test('uses only the allowed free libraries from a CDN, with no build step', () =
   const html = read('index.html');
   assert.match(html, /cdnjs\.cloudflare\.com\/ajax\/libs\/gsap\/3\.12\.5\/gsap\.min\.js/);
   assert.match(html, /cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.1/);
-  assert.match(html, /fonts\.googleapis\.com\/css2\?family=Inter/);
+  // One free Google Font family: IBM Plex (Sans for text, Mono for figures).
+  assert.match(html, /fonts\.googleapis\.com\/css2\?family=IBM\+Plex\+Mono[^"]*family=IBM\+Plex\+Sans/);
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(scripts.filter(s => !s.startsWith('https://')), ['app.js']);
 });
@@ -47,7 +48,8 @@ test('status colours match the brief and are always paired with text', () => {
   assert.doesNotMatch(css, /gradient\((?![^)]*#eceeef)/, 'no decorative gradients (only the skeleton shimmer)');
   const js = read('app.js');
   assert.match(js, /STOCKOUT_RISK: 'Stockout risk'/);
-  assert.match(js, /flag flag-\$\{f\}">\$\{icon\(FLAG_ICON\[f\]\)\}\$\{FLAG_TEXT\[f\]/);
+  // Every flag is a coloured marker followed by its name, never colour alone.
+  assert.match(js, /flag flag-\$\{f\}"><span class="marker"><\/span>\$\{FLAG_TEXT\[f\]/);
 });
 
 test('keyboard shortcuts exist for approve, reject, change quantity, next and previous row', () => {

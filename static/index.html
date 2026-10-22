@@ -6,69 +6,65 @@
   <title>Freshroots Demand Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E5F59'/%3E%3Cpath d='M10 23V9h11M10 16h8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230F4C3A'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' fill='white' text-anchor='middle'%3EFR%3C/text%3E%3C/svg%3E">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="app">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#/review" aria-label="Freshroots Demand Planner, home">
-        <div class="brand-mark" aria-hidden="true">F</div>
-        <div>
-          <div class="brand-name">Freshroots</div>
-          <div class="brand-sub">Demand Planner</div>
-        </div>
-      </a>
-      <nav id="nav">
-        <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
-        <div class="nav-label">Planning</div>
-        <a href="#/review" data-route="review" title="Review"><span class="ico" data-icon="review"></span><span class="txt">Review</span></a>
-        <a href="#/exceptions" data-route="exceptions" title="Exceptions"><span class="ico" data-icon="exception"></span><span class="txt">Exceptions</span><span class="nav-count" id="nav-exc" hidden></span></a>
-        <a href="#/pos" data-route="pos" title="Draft POs"><span class="ico" data-icon="po"></span><span class="txt">Draft POs</span></a>
-        <div class="nav-label">Insights</div>
-        <a href="#/runs" data-route="runs" title="Run history"><span class="ico" data-icon="history"></span><span class="txt">Run history</span></a>
-        <a href="#/metrics" data-route="metrics" title="Metrics"><span class="ico" data-icon="chart"></span><span class="txt">Metrics</span></a>
-        <div class="nav-label">Configuration</div>
-        <a href="#/rules" data-route="rules" title="Rules"><span class="ico" data-icon="rules"></span><span class="txt">Rules</span></a>
-      </nav>
-      <div class="side-foot">
-        <div class="side-card" id="schedule-note"></div>
-        <div class="side-user">
-          <div class="avatar" aria-hidden="true">PT</div>
-          <div class="who"><b>Planning team</b><span id="side-mode">Freshroots</span></div>
-          <button class="side-btn" id="shortcuts-btn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><span class="ico" data-icon="keyboard"></span></button>
-          <button class="side-btn" id="signout-btn" type="button" title="Sign out" aria-label="Sign out" hidden><span class="ico" data-icon="logout"></span></button>
+
+  <header class="masthead">
+    <div class="wrap">
+      <div class="mast-top">
+        <a class="logo" href="#/review" aria-label="Freshroots Demand Planner, home">
+          <span class="logo-mark" aria-hidden="true">FR</span>
+          <span class="logo-name">Freshroots</span>
+          <span class="logo-div" aria-hidden="true"></span>
+          <span class="logo-sub">Demand Planning</span>
+        </a>
+        <div class="mast-right">
+          <div class="mast-note" id="mast-note"></div>
+          <div class="user-menu">
+            <button class="text-btn" id="shortcuts-btn" type="button" title="Keyboard shortcuts (?)"><span class="ico" data-icon="keyboard"></span><span class="sr-only">Keyboard shortcuts</span></button>
+            <button class="text-btn" id="signout-btn" type="button" hidden>Sign out</button>
+          </div>
+          <button class="btn btn-primary" id="run-now" type="button"><span class="ico" data-icon="play"></span>Run now</button>
         </div>
       </div>
-    </aside>
-
-    <div class="main-col">
-      <header class="topbar" id="topbar">
-        <div class="topbar-row">
-          <div class="title-area">
-            <div class="crumbs" id="crumbs"><span>Freshroots</span><span class="sep">/</span><span id="crumb-page">Review</span></div>
-            <h1 id="page-title">Review recommendations</h1>
-          </div>
-          <div class="top-actions">
-            <select class="run-picker" id="run-picker" aria-label="Choose which run to view" hidden></select>
-            <button class="btn btn-primary" id="run-now" type="button"><span class="ico" data-icon="play"></span>Run now</button>
-          </div>
-        </div>
-        <div class="context-strip" id="context-strip" aria-live="polite">
-          <span class="ctx"><span class="skeleton-text">&nbsp;</span></span>
-        </div>
-      </header>
-      <div id="warnings" class="warnings" aria-live="polite"></div>
-      <main id="main" tabindex="-1">
-        <div id="page" class="page"></div>
-      </main>
+      <nav class="tabs" id="tabs" aria-label="Sections">
+        <a class="tab" href="#/review" data-route="review">Review</a>
+        <a class="tab" href="#/exceptions" data-route="exceptions">Exceptions<span class="count" id="nav-exc" hidden></span></a>
+        <a class="tab" href="#/pos" data-route="pos">Draft purchase orders</a>
+        <a class="tab" href="#/runs" data-route="runs">Runs &amp; data</a>
+        <a class="tab" href="#/metrics" data-route="metrics">Metrics</a>
+        <a class="tab" href="#/rules" data-route="rules">Rules</a>
+        <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+      </nav>
     </div>
-  </div>
+  </header>
 
-  <div class="panel-backdrop" id="panel-backdrop" hidden></div>
-  <aside class="side-panel" id="side-panel" aria-label="SKU details" role="dialog" aria-modal="false" hidden></aside>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="row">
+        <div>
+          <div class="caps" id="page-eyebrow">&nbsp;</div>
+          <h1 class="page-title"><span class="line-mask"><span id="page-title">Review</span></span></h1>
+          <div class="meta-line" id="meta-line" aria-live="polite"></div>
+        </div>
+        <div class="head-actions">
+          <select class="run-select" id="run-picker" aria-label="Choose which run to view" hidden></select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div id="warnings" class="warnings" aria-live="polite"></div></div>
+  <main id="main" tabindex="-1">
+    <div class="wrap" id="page"></div>
+  </main>
+
+  <div class="drawer-backdrop" id="panel-backdrop" hidden></div>
+  <aside class="drawer" id="side-panel" aria-label="SKU details" role="dialog" aria-modal="false" hidden></aside>
 
   <div class="modal-backdrop" id="modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">

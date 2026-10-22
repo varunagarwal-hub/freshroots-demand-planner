@@ -6,59 +6,65 @@
   <title>Sign in · Freshroots Demand Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E5F59'/%3E%3Cpath d='M10 23V9h11M10 16h8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230F4C3A'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' fill='white' text-anchor='middle'%3EFR%3C/text%3E%3C/svg%3E">
 </head>
 <body>
   <div class="auth">
-    <section class="auth-brand" aria-label="About the planner">
-      <div>
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">F</div>
-          <div><div class="brand-name">Freshroots</div><div class="brand-sub">Demand Planner</div></div>
+    <header class="auth-top">
+      <div class="wrap"><div class="mast-top">
+        <span class="logo"><span class="logo-mark" aria-hidden="true">FR</span><span class="logo-name">Freshroots</span><span class="logo-div" aria-hidden="true"></span><span class="logo-sub">Demand Planning</span></span>
+        <span class="caps">Planning team access</span>
+      </div></div>
+    </header>
+
+    <main class="wrap auth-main">
+      <section class="auth-statement">
+        <div class="caps reveal">Twice-weekly planning</div>
+        <h1 style="margin-top:14px"><span class="line-mask"><span class="reveal-line">Demand planning,</span></span><span class="line-mask"><span class="reveal-line"><b>ready for review.</b></span></span></h1>
+        <p class="lede reveal">The SAP export is cleaned and logged, every SKU is measured against Raghav's rules, and Gemini's answers are checked by a rule checker. Nothing is ordered until it is approved here.</p>
+        <div class="auth-facts reveal">
+          <div><b>2×</b><span>runs a week, Monday and Thursday</span></div>
+          <div><b>5</b><span>documented planning rules</span></div>
+          <div><b>0</b><span>orders placed without approval</span></div>
         </div>
-        <div style="margin-top:72px" class="reveal">
-          <h2>Twice-weekly demand planning, ready for your review.</h2>
-          <p class="lede">Clean data, exact numbers and rule-based recommendations, with Gemini as a checked second opinion. Nothing is ordered without your approval.</p>
-          <ul class="auth-points">
-            <li><span class="pi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16l9-12 3 2-9 12H7z"/></svg></span><div><b>Data cleaned and logged</b>Every change to the SAP export is recorded with a reason.</div></li>
-            <li><span class="pi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><b>Your rules, checked twice</b>A rule checker verifies every Gemini answer; disagreements come to you.</div></li>
-            <li><span class="pi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg></span><div><b>Approved lines only</b>Draft purchase orders for Zoho are built from what you approve.</div></li>
-          </ul>
-        </div>
-      </div>
-      <div class="auth-foot">Freshroots · Planning team access only</div>
-    </section>
-    <main class="auth-form-wrap">
-      <div class="auth-form reveal">
-        <div class="eyebrow">Welcome back</div>
-        <h1 style="margin-top:6px">Sign in to the planner</h1>
+      </section>
+
+      <section class="auth-card reveal" aria-labelledby="signin-title">
+        <div class="caps">Sign in</div>
+        <h2 id="signin-title">Welcome back</h2>
         <p class="muted" style="margin-top:6px">Enter the planning team's password to continue.</p>
-        <div id="notice" class="notice error" role="alert" hidden style="margin-top:20px"></div>
+        <div id="notice" class="note-line is-error" role="alert" hidden style="margin-top:20px"></div>
         <form id="login-form" novalidate>
           <div class="field">
             <label for="password">Password</label>
-            <div class="pw-wrap">
-              <input class="input" id="password" name="password" type="password" autocomplete="current-password" required autofocus style="padding-right:44px">
+            <div class="pw">
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" required autofocus style="padding-right:46px">
               <button class="icon-btn" type="button" id="toggle-pw" aria-label="Show password" aria-pressed="false">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
           </div>
           <button class="btn btn-primary" type="submit" id="submit">Sign in</button>
         </form>
         <p class="muted small" style="margin-top:18px">Forgotten the password? Ask the person who set up the app; it is kept in the Vercel project settings.</p>
-      </div>
+      </section>
     </main>
+
+    <footer class="auth-foot"><div class="wrap">Freshroots · Demand Planning · Recommendations only — every order is approved by a planner.</div></footer>
   </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script>
     (async () => {
       const notice = document.getElementById('notice');
       const show = (msg) => { notice.textContent = msg; notice.hidden = false; };
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (window.gsap && !reduce) gsap.fromTo('.reveal', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' });
+      if (window.gsap && !reduce) {
+        gsap.fromTo('.reveal-line', { yPercent: 105 }, { yPercent: 0, duration: 0.4, stagger: 0.06, ease: 'power3.out' });
+        gsap.fromTo('.reveal', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity' });
+      }
       const pw = document.getElementById('password');
       document.getElementById('toggle-pw').addEventListener('click', (e) => {
         const btn = e.currentTarget; const showing = pw.type === 'text';
