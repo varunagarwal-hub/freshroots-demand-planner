@@ -1,12 +1,12 @@
 # Freshroots Demand Planner
 
-A small app that runs on your own computer. Twice a week it reads the SAP export, cleans
+A small app that runs on your own computer, or online on Vercel (see section 10). Twice a week it reads the SAP export, cleans
 the data, works out the numbers for every SKU, applies Raghav's rules (with Gemini as a
 second opinion), and shows Raghav a review page. Only the lines he approves become draft
 purchase orders, which procurement imports into Zoho Inventory. **The app never places
 an order itself.**
 
-Everything is free: Node.js, three small open-source packages, and Gemini's free tier.
+On your own computer everything is free: Node.js, a few small open-source packages, and Gemini's free tier.
 
 ---
 
@@ -138,6 +138,7 @@ is unavailable.
 | Rules | `rules.yaml` |
 | App settings | `settings.yaml` |
 | Gemini key and model | `.env` |
+| Online version's database address | `.env.vercel` (private; online settings live in Vercel) |
 | Sample data / dirty test data | `data/sap_export/`, `data/test_dirty/` |
 
 ## 8. Tests
@@ -154,3 +155,43 @@ be rebuilt with `node scripts/make_dirty_data.js`.
   limit was reached. Hover over the badge to see which. The recommendations are still
   correct; they come from the rule checker.
 - **A run failed:** Run history shows the reason in plain words (usually a missing file or column).
+
+## 10. The online version (Vercel)
+
+The same app also runs online at **https://freshroots-demand-planner-virid.vercel.app**, so
+Raghav can use it from any browser. Differences from the version on your computer:
+
+| | On your computer (start.bat) | Online (Vercel) |
+|---|---|---|
+| Sign-in | None | One shared password (APP_PASSWORD) |
+| Database | `freshroots.db` file | Neon Postgres database "freshroots-demand-planner" |
+| SAP export files | `data/sap_export/` folder | **Run history > Upload files** (until then the built-in sample files are used) |
+| Rules | `rules.yaml` file or Rules page | Rules page (saved in the database) |
+| Schedule | While the app is open, from `settings.yaml` | Vercel Cron, Monday and Thursday 07:00 India time (`vercel.json`, written in UTC: `30 1 * * 1,4`) |
+| Draft PO file | `exports/` folder and Download button | Download button |
+
+**Long runs.** Vercel stops a single request after 5 minutes. A run that needs longer
+saves its progress and carries on in a new request by itself; answers already received
+from Gemini are reused, never asked again. The header shows progress such as
+"Gemini forecast, batch 3 of 16".
+
+**Secret settings** are kept in Vercel (Project > Settings > Environment Variables), never in
+GitHub: `DATABASE_URL`, `APP_PASSWORD`, `CRON_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
+To set or change them (for example a new password), open a terminal in this folder and run:
+
+```
+node scripts/setup-vercel-secrets.js
+```
+
+then deploy again (below). The database address is read from `.env.vercel`, a private file
+that is not uploaded anywhere.
+
+**Deploying a new version** after a code change, from this folder:
+
+```
+npx vercel deploy --prod
+```
+
+**Vercel plan.** Vercel's free (Hobby) plan is for personal, non-commercial use. Ongoing
+company use is meant for the paid Pro plan. The function limit (5 minutes per request) is
+the same on both, and the app is built to work within it.

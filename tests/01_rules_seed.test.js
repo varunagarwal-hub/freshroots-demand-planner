@@ -14,12 +14,12 @@ const EXPECTED = {
 };
 
 test('rule checker produces the expected flags for every seed SKU', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const runId = await h.run(ctx);
-  const run = ctx.db.get('SELECT * FROM runs WHERE id = ?', runId);
+  const run = (await ctx.db.get('SELECT * FROM runs WHERE id = ?', runId));
   assert.equal(run.status, 'ready');
   assert.equal(run.festival, 1, 'October is a festival month');
-  const recs = h.recsBySku(ctx.db, runId);
+  const recs = (await h.recsBySku(ctx.db, runId));
   assert.equal(Object.keys(recs).length, 15);
   for (const [sku, r] of Object.entries(recs)) {
     assert.deepEqual([...r.rule_flags].sort(), [...(EXPECTED[sku] || [])].sort(), `flags for ${sku}`);
@@ -27,9 +27,9 @@ test('rule checker produces the expected flags for every seed SKU', async () => 
 });
 
 test('numbers behind the flags match the case', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const runId = await h.run(ctx);
-  const m = Object.fromEntries(ctx.db.all('SELECT * FROM sku_metrics WHERE run_id = ?', runId).map(x => [x.sku_id, x]));
+  const m = Object.fromEntries((await ctx.db.all('SELECT * FROM sku_metrics WHERE run_id = ?', runId)).map(x => [x.sku_id, x]));
   const near = (a, b, tol, label) => assert.ok(Math.abs(a - b) <= tol, `${label}: ${a} is not close to ${b}`);
   near(m.SKU001.ratio_4w_12w, 1.21, 0.01, 'SKU001 4w/12w ratio');
   near(m.SKU001.weeks_of_cover, 3.4, 0.1, 'SKU001 cover');
@@ -42,23 +42,23 @@ test('numbers behind the flags match the case', async () => {
 });
 
 test('SKU002 is the festival-uplift test: 14.3 weeks without uplift, 11.5 with it, no flag', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const runId = await h.run(ctx);
-  const m = ctx.db.get("SELECT * FROM sku_metrics WHERE run_id = ? AND sku_id = 'SKU002'", runId);
+  const m = (await ctx.db.get("SELECT * FROM sku_metrics WHERE run_id = ? AND sku_id = 'SKU002'", runId));
   assert.ok(Math.abs(m.weeks_of_cover_no_uplift - 14.3) < 0.05);
   assert.ok(Math.abs(m.weeks_of_cover - 11.5) < 0.05);
-  assert.deepEqual(h.recsBySku(ctx.db, runId).SKU002.rule_flags, []);
+  assert.deepEqual((await h.recsBySku(ctx.db, runId)).SKU002.rule_flags, []);
 
   // Without the festival uplift the same data is flagged overstock.
-  const ctx2 = h.setup({ rulesEdit: t => t.replace(/festival_uplift:\n  enabled: true/, 'festival_uplift:\n  enabled: false') });
+  const ctx2 = (await h.setup({ rulesEdit: t => t.replace(/festival_uplift:\n  enabled: true/, 'festival_uplift:\n  enabled: false') }));
   const run2 = await h.run(ctx2);
-  assert.deepEqual(h.recsBySku(ctx2.db, run2).SKU002.rule_flags, ['OVERSTOCK_RISK']);
+  assert.deepEqual((await h.recsBySku(ctx2.db, run2)).SKU002.rule_flags, ['OVERSTOCK_RISK']);
 });
 
 test('flag combinations give the right actions and quantities', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const runId = await h.run(ctx);
-  const recs = h.recsBySku(ctx.db, runId);
+  const recs = (await h.recsBySku(ctx.db, runId));
   assert.equal(recs.SKU001.rule_action, 'REORDER_IMMEDIATE');
   assert.equal(recs.SKU001.rule_qty, 750); // 1.5 x 500
   assert.equal(recs.SKU003.rule_action, 'REORDER_IMMEDIATE');
@@ -66,17 +66,17 @@ test('flag combinations give the right actions and quantities', async () => {
   assert.equal(recs.SKU006.rule_action, 'PAUSE');
   assert.equal(recs.SKU006.rule_qty, 0);
   assert.equal(recs.SKU005.rule_action, 'NO_ACTION');
-  assert.equal(h.exceptions(ctx.db, runId).length, 0, 'the clean sample has no exceptions');
+  assert.equal((await h.exceptions(ctx.db, runId)).length, 0, 'the clean sample has no exceptions');
 });
 
 test('overstock + high demand together becomes a CONFLICTING_FLAGS exception', async () => {
   // Make SKU006 (overstocked) also high demand by lowering the high-demand threshold.
-  const ctx = h.setup({ rulesEdit: t => t.replace('above_12w_average_by: 0.20', 'above_12w_average_by: 0.00') });
+  const ctx = (await h.setup({ rulesEdit: t => t.replace('above_12w_average_by: 0.20', 'above_12w_average_by: 0.00') }));
   const runId = await h.run(ctx);
-  const recs = h.recsBySku(ctx.db, runId);
+  const recs = (await h.recsBySku(ctx.db, runId));
   assert.deepEqual(recs.SKU006.rule_flags, ['HIGH_DEMAND', 'OVERSTOCK_RISK']);
   assert.equal(recs.SKU006.rule_action, 'EXCEPTION');
-  const exc = h.exceptions(ctx.db, runId).find(e => e.sku_id === 'SKU006');
+  const exc = (await h.exceptions(ctx.db, runId)).find(e => e.sku_id === 'SKU006');
   assert.ok(exc && exc.types.includes('CONFLICTING_FLAGS'));
   assert.equal(recs.SKU006.status, 'exception_open', 'never auto-recommended');
 });

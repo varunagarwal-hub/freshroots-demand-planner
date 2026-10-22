@@ -135,6 +135,7 @@
     }
     let data = null;
     try { data = await res.json(); } catch { /* empty */ }
+    if ((res.status === 401 || res.status === 503) && data && data.login) { location.replace('/login.html'); throw new Error('Please sign in.'); }
     if (!res.ok) throw new Error((data && data.error) || `The request failed (error ${res.status}).`);
     return data;
   }
@@ -217,7 +218,8 @@
     nav.setAttribute('aria-label', `${open} open exceptions`);
     const btn = $('#run-now');
     btn.disabled = !!a.running;
-    $('#run-status').textContent = a.running ? 'Run in progress…' : '';
+    $('#run-status').textContent = a.running ? `Run in progress${a.running_progress ? ': ' + a.running_progress : '…'}` : '';
+    $('#signout-btn').hidden = !a.login;
   }
 
   function renderSchedule() {
@@ -225,7 +227,7 @@
     const el = $('#schedule-note');
     if (!a.schedule || a.schedule.enabled === false) { el.textContent = 'Automatic runs are off.'; return; }
     const days = (a.schedule.days || []).map(d => d[0].toUpperCase() + d.slice(1, 3)).join(' & ');
-    el.innerHTML = `Runs automatically ${esc(days)} at ${esc(a.schedule.time)}${a.next_scheduled ? `<br>Next: ${fmt.dateTime(a.next_scheduled)}` : ''}`;
+    el.innerHTML = `Runs automatically ${esc(days)} at ${esc(a.schedule.time)}${a.cloud ? ' (India time)' : ''}${a.next_scheduled ? `<br>Next: ${fmt.dateTime(a.next_scheduled)}` : ''}`;
   }
 
   function renderWarnings() {
@@ -241,9 +243,10 @@
     try {
       await post('/api/runs', {});
       for (;;) {
-        await new Promise(r => setTimeout(r, 1200));
+        await new Promise(r => setTimeout(r, 2000));
         S.app = await get('/api/state');
         if (!S.app.running) break;
+        $('#run-status').textContent = `Run in progress${S.app.running_progress ? ': ' + S.app.running_progress : '…'}`;
       }
       const last = S.app.last_attempt;
       if (last && last.status === 'failed') {
@@ -769,8 +772,10 @@
   const RUN_STATUS = { running: ['pending', 'Running'], ready: ['exception', 'In review'], failed: ['rejected', 'Failed'], po_created: ['approved', 'POs created'] };
   async function renderRuns(page) {
     page.innerHTML = `<div class="page-head"><div><h1>Run history</h1><p>Every run is kept with its cleaning log, numbers, recommendations and decisions.</p></div></div><div class="card">${skeletonTable(9, 6)}</div>`;
-    const runs = await get('/api/runs');
+    const [runs, files] = await Promise.all([get('/api/runs'), get('/api/data-files')]);
     page.innerHTML = `<div class="page-head"><div><h1>Run history</h1><p>Every run is kept with its cleaning log, numbers, recommendations and decisions.</p></div></div>
+      ${dataFilesHtml(files)}
+      <div class="section-head section"><h2>Runs</h2></div>
       <div class="card">${runs.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Run</th><th>Run date</th><th>Started</th><th>Trigger</th><th>Status</th><th>AI</th><th class="num">SKUs</th><th class="num">Decided</th><th class="num">Exceptions</th><th>Data as of</th><th></th></tr></thead><tbody>
       ${runs.map(r => {
         const st = RUN_STATUS[r.status] || ['pending', r.status];
@@ -781,6 +786,36 @@
           <td class="num nowrap">${r.status === 'ready' || r.status === 'po_created' ? `<button class="btn btn-sm" type="button" data-open-run="${r.id}">Open</button> ` : ''}${r.status !== 'running' ? `<button class="btn btn-sm" type="button" data-log-run="${r.id}">Cleaning log</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : emptyState('history', 'No runs yet', 'Click <b>Run now</b> at the top right to make the first run.')}</div>`;
     Motion.rows($$('tbody tr', page));
+  }
+
+  // The SAP export files the next run will use, with an upload for new ones.
+  function dataFilesHtml(files) {
+    const SOURCE = {
+      uploaded: ['approved', 'Uploaded'],
+      folder: ['pending', 'From data folder'],
+      sample: ['pending', 'Built-in sample'],
+      missing: ['rejected', 'Missing'],
+    };
+    return `<div class="card">
+      <div class="card-head"><div><h2>SAP export files</h2><div class="muted small">The next run uses these. Upload new files to replace them; select several at once, and they are matched by file name.</div></div>
+        <label class="btn btn-primary" for="sap-upload" style="cursor:pointer">${icon('up')}Upload files<input id="sap-upload" type="file" accept=".csv,text/csv" multiple hidden></label></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>File</th><th>Source</th><th class="num">Rows</th><th>Uploaded</th><th></th></tr></thead><tbody>
+      ${files.map(f => { const st = SOURCE[f.source] || ['pending', f.source]; return `<tr><td><b>${esc(f.name)}</b>${f.optional ? ' <span class="muted small">(optional)</span>' : ''}<div class="muted small">${esc(f.columns.join(', '))}</div></td>
+        <td><span class="status ${f.optional && f.source === 'missing' ? 'pending' : st[0]}"><span class="dot"></span>${f.optional && f.source === 'missing' ? 'Not provided' : st[1]}</span></td>
+        <td class="num">${f.rows === undefined ? '–' : fmt.int(f.rows)}</td><td>${f.uploaded_at ? fmt.dateTime(f.uploaded_at) : '–'}</td>
+        <td class="num">${f.source === 'uploaded' ? `<button class="btn btn-sm" type="button" data-unupload="${esc(f.name)}">Remove upload</button>` : ''}</td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
+  }
+
+  async function uploadSapFiles(list) {
+    const files = [];
+    for (const file of list) files.push({ name: file.name.trim().toLowerCase(), content: await file.text() });
+    try {
+      // One file per request keeps each request small.
+      for (const f of files) await post('/api/data-files', { files: [f] });
+      toast(`${files.length} file${files.length === 1 ? '' : 's'} uploaded. The next run will use ${files.length === 1 ? 'it' : 'them'}.`, 'ok');
+    } catch (e) { toast(e.message, 'error'); }
+    await route(false);
   }
 
   async function showCleaningLog(runId) {
@@ -974,7 +1009,7 @@
       ['Sudden swing', 'Latest week this far from the 4-week average goes to you', fmt.pct(p.exceptions?.sudden_swing_threshold)],
     ] : [];
     page.innerHTML = `
-      <div class="page-head"><div><h1>Rules</h1><p>Raghav's planning rules, stored in <b>${esc(r.path)}</b>. Edit the numbers here or in the file; changes apply from the next run. No code changes needed.</p></div></div>
+      <div class="page-head"><div><h1>Rules</h1><p>${r.source === 'database' ? 'Raghav\'s planning rules, saved online (edited on this page).' : `Raghav's planning rules, stored in <b>${esc(r.path)}</b>.`} Edit the numbers here${S.app?.cloud ? '' : ' or in the file'}; changes apply from the next run. No code changes needed.</p></div></div>
       ${r.problems.length ? `<div class="notice error" style="margin-bottom:16px">${icon('alert')}<div class="notice-body"><b>The rules file has a problem:</b> ${esc(r.problems.join(' '))}</div></div>` : ''}
       <div class="rules-grid">
         <div>
@@ -989,7 +1024,7 @@
           </div>
         </div>
         <div class="card"><div class="card-head"><h2>Edit rules.yaml</h2><div style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-action="reset-rules">Undo edits</button><button class="btn btn-sm btn-primary" type="button" data-action="save-rules">Save rules</button></div></div>
-          <div class="card-pad" style="padding-top:12px"><p class="muted small" style="margin-bottom:8px">Only change the numbers and words after the colons. A copy of the previous file is kept as rules.yaml.bak.</p>
+          <div class="card-pad" style="padding-top:12px"><p class="muted small" style="margin-bottom:8px">Only change the numbers and words after the colons.${S.app?.cloud ? '' : ' A copy of the previous file is kept as rules.yaml.bak.'}</p>
           <textarea class="textarea rules-editor" id="rules-text" spellcheck="false" aria-label="rules.yaml contents">${esc(r.text)}</textarea><div class="field-error" id="rules-err" hidden></div></div>
         </div>
       </div>`;
@@ -1082,6 +1117,12 @@
     if (act === 'create-pos') return createPOs();
     if (t.dataset.openRun) { S.runId = Number(t.dataset.openRun); S.run = null; location.hash = '#/review'; return; }
     if (t.dataset.logRun) return showCleaningLog(Number(t.dataset.logRun));
+    if (t.dataset.unupload) {
+      if (!confirm(`Stop using the uploaded ${t.dataset.unupload}? The next run will use the built-in file instead.`)) return;
+      try { await api('DELETE', `/api/data-files/${encodeURIComponent(t.dataset.unupload)}`); toast('Upload removed.', 'ok'); } catch (e) { toast(e.message, 'error'); }
+      return route(false);
+    }
+    if (t.id === 'signout-btn') { try { await post('/api/logout'); } catch { /* ignore */ } location.replace('/login.html'); return; }
     if (act === 'save-br') {
       const month = $('#br-month').value; const s = $('#br-stock').value; const w = $('#br-wo').value;
       if (!month || s === '' || w === '') { toast('Fill in the month and both amounts.', 'error'); return; }
@@ -1100,6 +1141,7 @@
   });
 
   document.addEventListener('change', (ev) => {
+    if (ev.target.id === 'sap-upload' && ev.target.files.length) { uploadSapFiles([...ev.target.files]); return; }
     if (ev.target.id === 'br-file') {
       const f = ev.target.files[0];
       if (!f) return;

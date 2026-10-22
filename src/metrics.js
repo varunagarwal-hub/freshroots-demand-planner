@@ -3,25 +3,26 @@ const { parseCsv, parseNumber, round } = require('./util');
 const { nowIso } = require('./db');
 const { UserError } = require('./review');
 
-function runMetrics(db) {
-  const runs = db.all("SELECT * FROM runs WHERE status IN ('ready', 'po_created') ORDER BY id");
-  return runs.map(run => {
-    const recs = db.all('SELECT * FROM recommendations WHERE run_id = ?', run.id);
+async function runMetrics(db) {
+  const runs = await db.all("SELECT * FROM runs WHERE status IN ('ready', 'po_created') ORDER BY id");
+  const out = [];
+  for (const run of runs) {
+    const recs = await db.all('SELECT * FROM recommendations WHERE run_id = ?', run.id);
     const normal = recs.filter(r => !r.is_exception);
     const decided = normal.filter(r => ['approved', 'edited', 'rejected', 'alternative'].includes(r.status));
     const unchanged = decided.filter(r => r.status === 'approved').length;
-    const exceptions = db.all('SELECT * FROM exceptions WHERE run_id = ?', run.id);
+    const exceptions = await db.all('SELECT * FROM exceptions WHERE run_id = ?', run.id);
     const byType = {};
     for (const e of exceptions) for (const t of JSON.parse(e.types)) byType[t] = (byType[t] || 0) + 1;
     const geminiAnswered = recs.filter(r => r.llm_action).length;
-    const firstDecision = db.get('SELECT MIN(decided_at) t FROM decisions WHERE run_id = ?', run.id).t;
-    const reviewSeconds = db.get('SELECT COALESCE(SUM(seconds), 0) s FROM review_sessions WHERE run_id = ?', run.id).s;
+    const firstDecision = (await db.get('SELECT MIN(decided_at) AS t FROM decisions WHERE run_id = ?', run.id)).t;
+    const reviewSeconds = (await db.get('SELECT COALESCE(SUM(seconds), 0) AS s FROM review_sessions WHERE run_id = ?', run.id)).s;
     let dataAge = null;
     if (run.data_as_of) {
       const at = firstDecision ? new Date(firstDecision) : null;
       if (at) dataAge = round((at - new Date(run.data_as_of + 'T00:00:00Z')) / 86400000, 1);
     }
-    return {
+    out.push({
       run_id: run.id,
       run_date: run.run_date,
       status: run.status,
@@ -36,12 +37,13 @@ function runMetrics(db) {
       mismatch_rate: geminiAnswered ? round((byType.LLM_RULE_MISMATCH || 0) / geminiAnswered, 4) : null,
       review_minutes: reviewSeconds ? round(reviewSeconds / 60, 1) : (firstDecision ? 0 : null),
       data_age_days: dataAge,
-    };
-  });
+    });
+  }
+  return out;
 }
 
-function topOverrideReasons(db, limit = 8) {
-  const rows = db.all("SELECT override_reason FROM decisions WHERE is_override = 1 AND override_reason IS NOT NULL AND decision != 'exception'");
+async function topOverrideReasons(db, limit = 8) {
+  const rows = await db.all("SELECT override_reason FROM decisions WHERE is_override = 1 AND override_reason IS NOT NULL AND decision != 'exception'");
   const counts = new Map();
   for (const r of rows) {
     const k = r.override_reason.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
@@ -70,8 +72,8 @@ function quarterOf(month) {
   return `${y}-Q${Math.floor((m - 1) / 3) + 1}`;
 }
 
-function businessResults(db) {
-  const months = db.all('SELECT * FROM business_results ORDER BY month');
+async function businessResults(db) {
+  const months = await db.all('SELECT * FROM business_results ORDER BY month');
   const q = new Map();
   for (const r of months) {
     const k = quarterOf(r.month);
@@ -85,7 +87,7 @@ function businessResults(db) {
 }
 
 // Accepts CSV text with columns Month (YYYY-MM), Stockout_Lost_Sales, Writeoffs (rupees).
-function saveBusinessResults(db, { csv, rows }) {
+async function saveBusinessResults(db, { csv, rows }) {
   let input = rows;
   if (csv) {
     const parsed = parseCsv(csv);
@@ -102,20 +104,21 @@ function saveBusinessResults(db, { csv, rows }) {
     if (s.value === null || s.value < 0 || w.value === null || w.value < 0) throw new UserError(`Row ${r.line || i + 1}: amounts must be numbers in rupees (0 or more).`);
     return { month, s: s.value, w: w.value };
   });
-  db.tx(() => {
+  await db.tx(async (t) => {
     for (const r of clean) {
-      db.run('INSERT OR REPLACE INTO business_results (month, stockout_lost_sales, writeoffs, uploaded_at) VALUES (?, ?, ?, ?)', r.month, r.s, r.w, nowIso());
+      await t.run(`INSERT INTO business_results (month, stockout_lost_sales, writeoffs, uploaded_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (month) DO UPDATE SET stockout_lost_sales = excluded.stockout_lost_sales, writeoffs = excluded.writeoffs, uploaded_at = excluded.uploaded_at`, r.month, r.s, r.w, nowIso());
     }
   });
   return clean.length;
 }
 
-function metricsPayload(db, settings) {
-  const perRun = runMetrics(db);
+async function metricsPayload(db, settings) {
+  const perRun = await runMetrics(db);
   return {
     runs: perRun,
-    top_override_reasons: topOverrideReasons(db),
-    business: businessResults(db),
+    top_override_reasons: await topOverrideReasons(db),
+    business: await businessResults(db),
     baseline: settings.baseline || {},
     warnings: killWarnings(perRun, settings.kill_criteria),
     kill_criteria: settings.kill_criteria || [],

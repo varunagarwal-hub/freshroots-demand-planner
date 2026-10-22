@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { nowIso } = require('./db');
-const { toCsv } = require('./util');
+const { toCsv, parseCsv } = require('./util');
 
 class UserError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -10,8 +10,8 @@ class UserError extends Error {
 
 const j = s => (s === null || s === undefined ? null : JSON.parse(s));
 
-function getOpenRun(db, runId) {
-  const run = db.get('SELECT * FROM runs WHERE id = ?', runId);
+async function getOpenRun(db, runId) {
+  const run = await db.get('SELECT * FROM runs WHERE id = ?', runId);
   if (!run) throw new UserError('That run was not found.', 404);
   if (run.status === 'po_created') throw new UserError('Draft POs have already been created for this run, so its decisions are locked.', 409);
   if (run.status !== 'ready') throw new UserError('This run is not ready for review.', 409);
@@ -25,10 +25,10 @@ function requireReason(reason, what) {
 }
 
 // decision: approve | edit | reject | alternative
-function decideRecommendation(db, recId, body = {}) {
-  const rec = db.get('SELECT * FROM recommendations WHERE id = ?', recId);
+async function decideRecommendation(db, recId, body = {}) {
+  const rec = await db.get('SELECT * FROM recommendations WHERE id = ?', recId);
   if (!rec) throw new UserError('That recommendation was not found.', 404);
-  getOpenRun(db, rec.run_id);
+  await getOpenRun(db, rec.run_id);
   if (rec.is_exception) throw new UserError('This SKU is an exception. Decide it in the Exceptions section.', 409);
 
   let { decision } = body;
@@ -57,30 +57,30 @@ function decideRecommendation(db, recId, body = {}) {
     throw new UserError('Unknown decision.');
   }
   const statusFor = { approve: 'approved', edit: 'edited', reject: 'rejected', alternative: 'alternative' };
-  db.tx(() => {
-    db.run(`INSERT INTO decisions (run_id, recommendation_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
+  await db.tx(async (t) => {
+    await t.run(`INSERT INTO decisions (run_id, recommendation_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     rec.run_id, rec.id, rec.sku_id, nowIso(), decision, action, qty, rec.quantity, decision === 'approve' ? 0 : 1, reason);
-    db.run('UPDATE recommendations SET status = ?, decided_action = ?, decided_qty = ? WHERE id = ?', statusFor[decision], action, qty, rec.id);
+    await t.run('UPDATE recommendations SET status = ?, decided_action = ?, decided_qty = ? WHERE id = ?', statusFor[decision], action, qty, rec.id);
   });
   return db.get('SELECT * FROM recommendations WHERE id = ?', rec.id);
 }
 
-function approveAll(db, runId) {
-  getOpenRun(db, runId);
-  const pending = db.all("SELECT id FROM recommendations WHERE run_id = ? AND status = 'pending' AND is_exception = 0", runId);
-  for (const p of pending) decideRecommendation(db, p.id, { decision: 'approve' });
+async function approveAll(db, runId) {
+  await getOpenRun(db, runId);
+  const pending = await db.all("SELECT id FROM recommendations WHERE run_id = ? AND status = 'pending' AND is_exception = 0", runId);
+  for (const p of pending) await decideRecommendation(db, p.id, { decision: 'approve' });
   return pending.length;
 }
 
 // choice: rules | gemini | alternative | custom | no_order ; note always required
-function decideException(db, excId, body = {}) {
-  const exc = db.get('SELECT * FROM exceptions WHERE id = ?', excId);
+async function decideException(db, excId, body = {}) {
+  const exc = await db.get('SELECT * FROM exceptions WHERE id = ?', excId);
   if (!exc) throw new UserError('That exception was not found.', 404);
-  getOpenRun(db, exc.run_id);
+  await getOpenRun(db, exc.run_id);
   const note = String(body.note || '').trim();
   if (note.length < 3) throw new UserError('Please add a note explaining your decision. Every exception needs one.');
-  const rec = exc.recommendation_id ? db.get('SELECT * FROM recommendations WHERE id = ?', exc.recommendation_id) : null;
+  const rec = exc.recommendation_id ? await db.get('SELECT * FROM recommendations WHERE id = ?', exc.recommendation_id) : null;
 
   let action = 'NO_ORDER';
   let qty = 0;
@@ -105,13 +105,13 @@ function decideException(db, excId, body = {}) {
     throw new UserError('This problem is not linked to a known SKU, so it can only be acknowledged.');
   }
   const ruleQty = rec ? (rec.rule_action === 'EXCEPTION' ? null : rec.rule_qty) : null;
-  db.tx(() => {
-    db.run(`UPDATE exceptions SET status = 'decided', decided_at = ?, decision = ?, decision_action = ?, decision_qty = ?, note = ? WHERE id = ?`,
+  await db.tx(async (t) => {
+    await t.run(`UPDATE exceptions SET status = 'decided', decided_at = ?, decision = ?, decision_action = ?, decision_qty = ?, note = ? WHERE id = ?`,
       nowIso(), choice, action, qty, note, exc.id);
-    db.run(`INSERT INTO decisions (run_id, recommendation_id, exception_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
+    await t.run(`INSERT INTO decisions (run_id, recommendation_id, exception_id, sku_id, decided_at, decision, action, quantity, recommended_qty, is_override, override_reason)
             VALUES (?, ?, ?, ?, ?, 'exception', ?, ?, ?, ?, ?)`,
     exc.run_id, rec ? rec.id : null, exc.id, exc.sku_id, nowIso(), action, qty, ruleQty, ruleQty === null || ruleQty !== qty ? 1 : 0, note);
-    if (rec) db.run("UPDATE recommendations SET status = 'exception_decided', decided_action = ?, decided_qty = ? WHERE id = ?", action, qty, rec.id);
+    if (rec) await t.run("UPDATE recommendations SET status = 'exception_decided', decided_action = ?, decided_qty = ? WHERE id = ?", action, qty, rec.id);
   });
   return db.get('SELECT * FROM exceptions WHERE id = ?', exc.id);
 }
@@ -124,29 +124,46 @@ function approvedLines(db, runId) {
                  WHERE r.run_id = ? AND r.status IN (${ORDER_STATUSES.map(() => '?').join(',')}) AND r.decided_qty > 0`, runId, ...ORDER_STATUSES);
 }
 
-function gateStatus(db, runId) {
-  const open = db.get("SELECT COUNT(*) n FROM exceptions WHERE run_id = ? AND status = 'open'", runId).n;
-  const undecided = db.get("SELECT COUNT(*) n FROM recommendations WHERE run_id = ? AND status = 'pending'", runId).n;
-  return { open_exceptions: open, undecided_lines: undecided, approved_lines: approvedLines(db, runId).length, can_create: open === 0 };
+async function gateStatus(db, runId) {
+  const open = (await db.get("SELECT COUNT(*) AS n FROM exceptions WHERE run_id = ? AND status = 'open'", runId)).n;
+  const undecided = (await db.get("SELECT COUNT(*) AS n FROM recommendations WHERE run_id = ? AND status = 'pending'", runId)).n;
+  return { open_exceptions: open, undecided_lines: undecided, approved_lines: (await approvedLines(db, runId)).length, can_create: open === 0 };
 }
 
-function createDraftPOs(db, cfg, runId) {
-  const run = getOpenRun(db, runId);
-  const gate = gateStatus(db, runId);
+// Distributor names: from an uploaded distributor_master.csv if there is one, else the data folder.
+async function distributorNames(db, cfg) {
+  const names = new Map();
+  try {
+    const up = await db.get("SELECT content FROM data_files WHERE name = 'distributor_master.csv'");
+    const text = up ? up.content : fs.readFileSync(path.join(cfg.dataFolder, 'distributor_master.csv'), 'utf8');
+    for (const r of parseCsv(text).rows) names.set(String(r.Distributor_ID).trim().toUpperCase(), String(r.Distributor_Name).trim());
+  } catch { /* names are optional */ }
+  return names;
+}
+
+const PO_HEADER = ['Purchase Order Number', 'Purchase Order Date', 'Vendor Name', 'Vendor ID', 'SKU', 'Item Name', 'Quantity', 'Unit', 'Status'];
+
+// The CSV file procurement imports into Zoho, built from the saved draft PO lines.
+async function poCsv(db, runId) {
+  const rows = await db.all('SELECT * FROM draft_pos WHERE run_id = ? ORDER BY po_number, sku_id', runId);
+  if (!rows.length) return null;
+  return {
+    fileName: rows[0].file_name,
+    csv: toCsv(PO_HEADER, rows.map(r => [r.po_number, r.po_date, r.party_name, r.party_id, r.sku_id, r.item_name, r.quantity, r.unit, r.status])),
+  };
+}
+
+async function createDraftPOs(db, cfg, runId) {
+  const run = await getOpenRun(db, runId);
+  const gate = await gateStatus(db, runId);
   if (gate.open_exceptions > 0) {
     throw new UserError(`${gate.open_exceptions} exception(s) still need a decision. Draft POs can only be created when every exception is decided.`, 409);
   }
-  const lines = approvedLines(db, runId);
+  const lines = await approvedLines(db, runId);
   if (!lines.length) throw new UserError('There are no approved lines with a quantity above zero, so there is nothing to order.', 409);
 
   const groupBy = cfg.settings.purchase_orders?.group_by || 'Distributor_ID';
-  const distNames = new Map();
-  try {
-    const { parseCsv } = require('./util');
-    const p = path.join(cfg.dataFolder, 'distributor_master.csv');
-    for (const r of parseCsv(fs.readFileSync(p, 'utf8')).rows) distNames.set(String(r.Distributor_ID).trim().toUpperCase(), String(r.Distributor_Name).trim());
-  } catch { /* names are optional */ }
-
+  const distNames = await distributorNames(db, cfg);
   const poDate = run.run_date;
   const createdAt = nowIso();
   const groups = new Map();
@@ -157,47 +174,50 @@ function createDraftPOs(db, cfg, runId) {
     groups.get(party).push({ l, sku });
   }
   const fileName = `draft_po_run${runId}_${poDate}.csv`;
-  const rows = [];
-  db.tx(() => {
-    db.run('DELETE FROM draft_pos WHERE run_id = ?', runId);
+  let lineCount = 0;
+  await db.tx(async (t) => {
+    await t.run('DELETE FROM draft_pos WHERE run_id = ?', runId);
     let n = 0;
     for (const [party, items] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
       n++;
       const poNumber = `DPO-${runId}-${String(n).padStart(3, '0')}`;
       const partyName = groupBy === 'Distributor_ID' ? (distNames.get(party) || party) : party;
       for (const { l, sku } of items) {
-        db.run(`INSERT INTO draft_pos (run_id, po_number, party_id, party_name, po_date, sku_id, item_name, quantity, unit, status, file_name, created_at)
+        await t.run(`INSERT INTO draft_pos (run_id, po_number, party_id, party_name, po_date, sku_id, item_name, quantity, unit, status, file_name, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
         runId, poNumber, party, partyName, poDate, l.sku_id, sku.SKU_Name, l.decided_qty, sku.Unit_of_Measure || '', fileName, createdAt);
-        rows.push([poNumber, poDate, partyName, party, l.sku_id, sku.SKU_Name, l.decided_qty, sku.Unit_of_Measure || '', 'draft']);
+        lineCount++;
       }
     }
-    db.run("UPDATE runs SET status = 'po_created' WHERE id = ?", runId);
-    db.run('UPDATE review_sessions SET ended_at = COALESCE(ended_at, ?) WHERE run_id = ?', createdAt, runId);
+    await t.run("UPDATE runs SET status = 'po_created' WHERE id = ?", runId);
+    await t.run('UPDATE review_sessions SET ended_at = COALESCE(ended_at, ?) WHERE run_id = ?', createdAt, runId);
   });
-  fs.mkdirSync(cfg.exportFolder, { recursive: true });
-  const csv = toCsv(['Purchase Order Number', 'Purchase Order Date', 'Vendor Name', 'Vendor ID', 'SKU', 'Item Name', 'Quantity', 'Unit', 'Status'], rows);
-  fs.writeFileSync(path.join(cfg.exportFolder, fileName), csv);
-  return { fileName, poCount: groups.size, lineCount: rows.length };
+  // On your own computer, also keep a copy in the exports folder.
+  if (!cfg.cloud) {
+    const { csv } = await poCsv(db, runId);
+    fs.mkdirSync(cfg.exportFolder, { recursive: true });
+    fs.writeFileSync(path.join(cfg.exportFolder, fileName), csv);
+  }
+  return { fileName, poCount: groups.size, lineCount };
 }
 
 // ---- Review time ----
-function startReview(db, runId) {
+async function startReview(db, runId) {
   const t = nowIso();
-  return Number(db.run('INSERT INTO review_sessions (run_id, started_at, last_seen_at) VALUES (?, ?, ?)', runId, t, t).lastInsertRowid);
+  return db.insert('INSERT INTO review_sessions (run_id, started_at, last_seen_at) VALUES (?, ?, ?)', runId, t, t);
 }
 
-function pingReview(db, sessionId) {
-  const s = db.get('SELECT * FROM review_sessions WHERE id = ?', sessionId);
+async function pingReview(db, sessionId) {
+  const s = await db.get('SELECT * FROM review_sessions WHERE id = ?', sessionId);
   if (!s || s.ended_at) return null;
   const t = new Date();
   // Count time only while the page is in use (gaps over 5 minutes count as a break).
   const gap = (t - new Date(s.last_seen_at)) / 1000;
   const add = gap <= 300 ? gap : 0;
-  db.run('UPDATE review_sessions SET last_seen_at = ?, seconds = seconds + ? WHERE id = ?', t.toISOString(), add, sessionId);
+  await db.run('UPDATE review_sessions SET last_seen_at = ?, seconds = seconds + ? WHERE id = ?', t.toISOString(), add, sessionId);
   return db.get('SELECT * FROM review_sessions WHERE id = ?', sessionId);
 }
 
 module.exports = {
-  UserError, decideRecommendation, approveAll, decideException, createDraftPOs, gateStatus, approvedLines, startReview, pingReview,
+  UserError, decideRecommendation, approveAll, decideException, createDraftPOs, gateStatus, approvedLines, startReview, pingReview, poCsv,
 };

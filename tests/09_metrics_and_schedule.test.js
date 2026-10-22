@@ -7,13 +7,13 @@ const metrics = require('../src/metrics');
 const { nextScheduled } = require('../src/server');
 
 test('metrics: approval rate, override rate, reasons, exceptions by type', async () => {
-  const ctx = h.setup({ dataFolder: h.DIRTY });
+  const ctx = (await h.setup({ dataFolder: h.DIRTY }));
   const runId = await h.run(ctx);
-  const recs = ctx.db.all("SELECT * FROM recommendations WHERE run_id = ? AND is_exception = 0 ORDER BY sku_id", runId);
-  review.decideRecommendation(ctx.db, recs[0].id, { decision: 'reject', reason: 'Promotion cancelled' });
-  review.decideRecommendation(ctx.db, recs[1].id, { decision: 'edit', quantity: 10, reason: 'Promotion cancelled' });
-  for (const r of recs.slice(2)) review.decideRecommendation(ctx.db, r.id, { decision: 'approve' });
-  const m = metrics.metricsPayload(ctx.db, ctx.cfg.settings);
+  const recs = (await ctx.db.all("SELECT * FROM recommendations WHERE run_id = ? AND is_exception = 0 ORDER BY sku_id", runId));
+  await review.decideRecommendation(ctx.db, recs[0].id, { decision: 'reject', reason: 'Promotion cancelled' });
+  await review.decideRecommendation(ctx.db, recs[1].id, { decision: 'edit', quantity: 10, reason: 'Promotion cancelled' });
+  for (const r of recs.slice(2)) await review.decideRecommendation(ctx.db, r.id, { decision: 'approve' });
+  const m = (await metrics.metricsPayload(ctx.db, ctx.cfg.settings));
   const row = m.runs.find(r => r.run_id === runId);
   assert.equal(row.decided, recs.length);
   assert.equal(row.override_rate, Math.round((2 / recs.length) * 10000) / 10000);
@@ -31,13 +31,13 @@ test('kill-criteria warning appears when a limit is crossed for N runs in a row'
 });
 
 test('business results upload by CSV, grouped into quarters', async () => {
-  const ctx = h.setup();
-  const n = metrics.saveBusinessResults(ctx.db, { csv: 'Month,Stockout_Lost_Sales,Writeoffs\r\n2026-10,600000,300000\r\n2026-11,500000,250000\r\n' });
+  const ctx = (await h.setup());
+  const n = (await metrics.saveBusinessResults(ctx.db, { csv: 'Month,Stockout_Lost_Sales,Writeoffs\r\n2026-10,600000,300000\r\n2026-11,500000,250000\r\n' }));
   assert.equal(n, 2);
-  const b = metrics.businessResults(ctx.db);
+  const b = (await metrics.businessResults(ctx.db));
   assert.deepEqual(b.quarters.map(q => [q.quarter, q.stockout_lost_sales, q.writeoffs]), [['2026-Q4', 1100000, 550000]]);
-  assert.throws(() => metrics.saveBusinessResults(ctx.db, { csv: 'Month,Lost\r\n2026-10,1\r\n' }), /needs these columns/);
-  assert.throws(() => metrics.saveBusinessResults(ctx.db, { rows: [{ month: 'Oct', stockout_lost_sales: 1, writeoffs: 1 }] }), /month must look like/);
+  await assert.rejects(() => metrics.saveBusinessResults(ctx.db, { csv: 'Month,Lost\r\n2026-10,1\r\n' }), /needs these columns/);
+  await assert.rejects(() => metrics.saveBusinessResults(ctx.db, { rows: [{ month: 'Oct', stockout_lost_sales: 1, writeoffs: 1 }] }), /month must look like/);
 });
 
 test('schedule: next run is the next Monday or Thursday at the set time', () => {

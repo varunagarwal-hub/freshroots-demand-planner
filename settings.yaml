@@ -7,6 +7,8 @@ schedule:
   enabled: true
   days: [mon, thu]          # mon tue wed thu fri sat sun
   time: "07:00"             # 24-hour clock, this computer's time zone
+  utc_offset: "+05:30"      # time zone of "time" for the Vercel version (India). The Vercel
+                            # schedule itself is set in vercel.json ("crons"), in UTC.
 
 data:
   # Folder with the SAP export files (weekly_sales.csv, sku_master.csv, ...).

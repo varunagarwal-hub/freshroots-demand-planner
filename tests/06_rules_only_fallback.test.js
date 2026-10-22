@@ -8,7 +8,7 @@ const h = require('./helpers');
 const { GeminiClient, AiUnavailableError } = require('../src/ai');
 
 test('no API key: run completes using the rule checker', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const srv = await h.startServer(ctx, () => null);
   try {
     const runId = (await srv.call('POST', '/api/runs', { wait: true })).data.run_id;
@@ -17,22 +17,22 @@ test('no API key: run completes using the rule checker', async () => {
     assert.equal(state.latest_run.status, 'ready');
     assert.equal(state.latest_run.ai_status, 'rules_only');
     assert.match(state.latest_run.ai_note, /No Gemini API key/);
-    const recs = h.recsBySku(ctx.db, runId);
+    const recs = (await h.recsBySku(ctx.db, runId));
     assert.equal(recs.SKU001.source, 'rules');
     assert.match(recs.SKU001.reason, /Rule 1/);
   } finally { await srv.close(); }
 });
 
 test('Gemini failing (e.g. over the free-tier limit): run completes with rules only', async () => {
-  const ctx = h.setup({ dataFolder: h.DIRTY });
+  const ctx = (await h.setup({ dataFolder: h.DIRTY }));
   const llm = h.failingGemini();
   const runId = await h.run(ctx, llm);
-  const run = ctx.db.get('SELECT * FROM runs WHERE id = ?', runId);
+  const run = (await ctx.db.get('SELECT * FROM runs WHERE id = ?', runId));
   assert.equal(run.status, 'ready');
   assert.equal(run.ai_status, 'rules_only');
   assert.match(run.ai_note, /limit/);
   assert.equal(llm.calls, 1, 'stops calling Gemini once it is unavailable');
-  assert.ok(ctx.db.get('SELECT COUNT(*) n FROM cleaning_log WHERE run_id = ? AND source = ?', runId, 'default').n > 0, 'cleaning used the default fixes');
+  assert.ok((await ctx.db.get('SELECT COUNT(*) n FROM cleaning_log WHERE run_id = ? AND source = ?', runId, 'default')).n > 0, 'cleaning used the default fixes');
 });
 
 test('the review page shows the "AI unavailable – rules only" badge', () => {

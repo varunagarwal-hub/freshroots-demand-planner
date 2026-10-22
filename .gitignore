@@ -5,3 +5,9 @@ freshroots.db-*
 exports/
 rules.yaml.bak
 .claude/
+.env.vercel
+public/
+.vercel/
+
+.vercel
+.env*

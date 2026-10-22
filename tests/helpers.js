@@ -1,5 +1,9 @@
 // Shared test setup: temporary config, database, fake Gemini clients, HTTP server.
+// By default every test gets a fresh in-memory SQLite database. With TEST_DATABASE_URL set,
+// every test gets a fresh schema in that Postgres database instead (dropped afterwards).
 const fs = require('fs');
+const crypto = require('crypto');
+const { after } = require('node:test');
 const os = require('os');
 const path = require('path');
 const { loadConfig } = require('../src/config');
@@ -19,7 +23,15 @@ function tempDir() {
 
 // A config pointing at temporary copies of rules.yaml/settings.yaml, an in-memory DB
 // and a temporary export folder. `rulesEdit` can change the rules text.
-function setup({ dataFolder = SEED, rulesEdit = null, settingsEdit = null } = {}) {
+const opened = [];
+after(async () => {
+  for (const { db, schema } of opened) {
+    if (schema) await db.pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});
+    await db.close();
+  }
+});
+
+async function setup({ dataFolder = SEED, rulesEdit = null, settingsEdit = null } = {}) {
   const dir = tempDir();
   let rules = fs.readFileSync(path.join(ROOT, 'rules.yaml'), 'utf8');
   if (rulesEdit) rules = rulesEdit(rules);
@@ -39,7 +51,10 @@ function setup({ dataFolder = SEED, rulesEdit = null, settingsEdit = null } = {}
     dbPath: ':memory:',
   });
   cfg.fixed = true; // never read the real .env in tests
-  const db = openDb(':memory:');
+  const pgUrl = process.env.TEST_DATABASE_URL;
+  const schema = pgUrl ? 'test_' + crypto.randomBytes(6).toString('hex') : null;
+  const db = await openDb(':memory:', { url: pgUrl || '', schema });
+  opened.push({ db, schema });
   return { cfg, db, dir };
 }
 
@@ -49,13 +64,13 @@ async function run(ctx, llm = null, runDate = RUN_DATE) {
 }
 
 const parse = (s) => (s === null || s === undefined ? null : JSON.parse(s));
-function recsBySku(db, runId) {
-  return Object.fromEntries(db.all('SELECT * FROM recommendations WHERE run_id = ?', runId).map(r => [r.sku_id, {
+async function recsBySku(db, runId) {
+  return Object.fromEntries((await db.all('SELECT * FROM recommendations WHERE run_id = ?', runId)).map(r => [r.sku_id, {
     ...r, flags: parse(r.flags), rule_flags: parse(r.rule_flags), llm_flags: parse(r.llm_flags),
   }]));
 }
-function exceptions(db, runId) {
-  return db.all('SELECT * FROM exceptions WHERE run_id = ?', runId).map(e => ({ ...e, types: parse(e.types), details: parse(e.details) }));
+async function exceptions(db, runId) {
+  return (await db.all('SELECT * FROM exceptions WHERE run_id = ?', runId)).map(e => ({ ...e, types: parse(e.types), details: parse(e.details) }));
 }
 
 // Fake Gemini that answers exactly like the rule checker (taken from a rules-only run),

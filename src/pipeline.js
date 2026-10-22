@@ -10,13 +10,20 @@ const { todayStr, mean, weekMonday } = require('./util');
 
 const EXCEPTION_PRIORITY = ['DATA_ISSUE', 'LLM_RULE_MISMATCH', 'CONFLICTING_FLAGS', 'UNUSUAL_DISTRIBUTOR', 'SUDDEN_SWING', 'NEW_LAUNCH'];
 
-function createRun(db, { runDate, trigger }) {
-  const r = db.run('INSERT INTO runs (started_at, run_date, trigger, status) VALUES (?, ?, ?, ?)', nowIso(), runDate, trigger, 'running');
-  return Number(r.lastInsertRowid);
+async function createRun(db, { runDate, trigger }) {
+  return db.insert('INSERT INTO runs (started_at, run_date, trigger, status, progress) VALUES (?, ?, ?, ?, ?)', nowIso(), runDate, trigger, 'running', 'Starting');
 }
 
-function failRun(db, runId, message) {
-  db.run('UPDATE runs SET status = ?, error = ?, finished_at = ? WHERE id = ?', 'failed', message, nowIso(), runId);
+async function failRun(db, runId, message) {
+  await db.run('UPDATE runs SET status = ?, error = ?, finished_at = ?, lease_until = NULL WHERE id = ?', 'failed', message, nowIso(), runId);
+}
+
+const setProgress = (db, runId, text) => db.run('UPDATE runs SET progress = ? WHERE id = ?', text, runId);
+
+// Files uploaded in the app (they replace the matching files in the data folder).
+async function uploadedFiles(db) {
+  const rows = await db.all('SELECT name, content FROM data_files');
+  return Object.fromEntries(rows.map(r => [r.name, r.content]));
 }
 
 // Distributor-level check, used only when distributor_sales.csv is provided.
@@ -45,31 +52,37 @@ function unusualDistributors(rows, threshold) {
   return out;
 }
 
-async function executeRun({ cfg, db, llm, runId }) {
-  const run = db.get('SELECT * FROM runs WHERE id = ?', runId);
+// Runs (or carries on) a planning run. Returns { done: true } when finished. Throws
+// OutOfTimeError when the time budget runs out before all Gemini requests were made; calling
+// it again later carries on (answers already received come from the cache, and nothing is
+// saved until the very end).
+async function executeRun({ cfg, db, llm, runId, deadline = Infinity }) {
+  const run = await db.get('SELECT * FROM runs WHERE id = ?', runId);
+  if (llm) llm.deadline = deadline;
   const runDate = run.run_date;
   const s = cfg.settings;
   let aiDown = !llm;
   let aiNote = llm ? '' : 'No Gemini API key is set.';
   const model = cfg.geminiModel;
   const onAiError = (e) => {
+    if (e instanceof ai.OutOfTimeError) throw e;
     if (e instanceof ai.AiUnavailableError) { aiDown = true; aiNote = e.message; return; }
     aiDown = true; aiNote = 'Gemini error: ' + String(e.message || e).slice(0, 200);
   };
 
   // 1. Rules
   let rules; let rulesText;
-  try { ({ rules, text: rulesText } = loadRules(cfg)); } catch (e) { failRun(db, runId, e.userMessage || e.message); return; }
+  try { ({ rules, text: rulesText } = await loadRules(cfg, db)); } catch (e) { await failRun(db, runId, e.userMessage || e.message); return { done: true }; }
 
   // 2. SAP export
-  const { data, structuralProblems } = loadExport(cfg.dataFolder);
+  const { data, structuralProblems } = loadExport(cfg.dataFolder, await uploadedFiles(db));
   if (structuralProblems.length) {
     for (const p of structuralProblems) {
-      db.run('INSERT INTO cleaning_log (run_id, file, problem_type, reason, fix, source, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      await db.run('INSERT INTO cleaning_log (run_id, file, problem_type, reason, fix, source, details) VALUES (?, ?, ?, ?, ?, ?, ?)',
         runId, p.file, 'WRONG_COLUMNS', 'The run stopped because this file cannot be read safely.', 'cannot_fix', 'check', p.message);
     }
-    failRun(db, runId, 'The data could not be loaded: ' + structuralProblems.map(p => p.message).join(' '));
-    return;
+    await failRun(db, runId, 'The data could not be loaded: ' + structuralProblems.map(p => p.message).join(' '));
+    return { done: true };
   }
   const rawCounts = Object.fromEntries(Object.entries(data).filter(([, v]) => v).map(([k, v]) => [k, v.length]));
 
@@ -78,11 +91,12 @@ async function executeRun({ cfg, db, llm, runId }) {
   const firstPass = processData(data, cleanOpts);
   const fixes = new Map();
   if (firstPass.problems.length && !aiDown) {
+    await setProgress(db, runId, 'Gemini is checking the data problems');
     const chunk = s.ai?.cleaning_problems_per_request ?? 300;
     for (let i = 0; i < firstPass.problems.length && !aiDown; i += chunk) {
       const part = firstPass.problems.slice(i, i + chunk);
       try {
-        const res = await ai.askJson({ llm, db, model, prompt: ai.cleaningPrompt(part), validate: ai.validateCleaning(part) });
+        const res = await ai.askJson({ llm, db, model, prompt: ai.cleaningPrompt(part), validate: ai.validateCleaning(part), deadline });
         if (res.value) {
           for (const f of res.value.fixes) {
             const idx = Number(String(f.id).replace(/^p/, '')) - 1;
@@ -107,15 +121,18 @@ async function executeRun({ cfg, db, llm, runId }) {
   let batchesTried = 0; let batchesOk = 0;
   const batchSize = Math.max(1, s.ai?.batch_size ?? 25);
   const usable = numbers.metrics.filter(m => m.weeks_of_history > 0);
+  const batchCount = Math.ceil(usable.length / batchSize);
   for (let i = 0; i < usable.length; i += batchSize) {
     const batch = usable.slice(i, i + batchSize);
     batchesTried++;
     if (aiDown) continue;
+    await setProgress(db, runId, `Gemini forecast, batch ${batchesTried} of ${batchCount}`);
     try {
       const res = await ai.askJson({
         llm, db, model,
         prompt: ai.forecastPrompt({ batch, rulesText, runDate, festival: numbers.festival, uplift: numbers.uplift, nextWeeks: numbers.nextWeeks }),
         validate: ai.validateForecast(batch),
+        deadline,
       });
       if (res.value) {
         batchesOk++;
@@ -144,9 +161,10 @@ async function executeRun({ cfg, db, llm, runId }) {
 
   const dataAsOf = [...clean.inventory.values()].map(v => v.asOf).filter(Boolean).sort()[0] || null;
 
-  db.tx(() => {
+  await setProgress(db, runId, 'Saving results');
+  await db.tx(async (t) => {
     for (const e of clean.log) {
-      db.run(`INSERT INTO cleaning_log (run_id, file, row_ref, sku_id, week, problem_type, field, original_value, new_value, fix, reason, source, details)
+      await t.run(`INSERT INTO cleaning_log (run_id, file, row_ref, sku_id, week, problem_type, field, original_value, new_value, fix, reason, source, details)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       runId, e.file, e.row_ref, e.sku_id, e.week, e.problem_type, e.field,
       e.original_value === null ? null : String(e.original_value), e.new_value === null ? null : String(e.new_value),
@@ -154,7 +172,7 @@ async function executeRun({ cfg, db, llm, runId }) {
     }
 
     for (const m of numbers.metrics) {
-      db.run(`INSERT INTO sku_metrics (run_id, sku_id, sku_json, avg_12w, avg_4w, latest_week, latest_week_units, swing_vs_4w, ratio_4w_12w,
+      await t.run(`INSERT INTO sku_metrics (run_id, sku_id, sku_json, avg_12w, avg_4w, latest_week, latest_week_units, swing_vs_4w, ratio_4w_12w,
               stock_on_hand, inventory_as_of, avg_weekly_sales, demand_for_cover, weeks_of_cover, weeks_of_cover_no_uplift, weeks_of_history, history_json)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       runId, m.sku_id, m.sku, m.avg_12w, m.avg_4w, m.latest_week, m.latest_week_units, m.swing_vs_4w, m.ratio_4w_12w,
@@ -191,7 +209,7 @@ async function executeRun({ cfg, db, llm, runId }) {
       const gAlts = g && Array.isArray(g.alternatives)
         ? g.alternatives.filter(a => a && typeof a.quantity === 'number' && a.quantity >= 0).slice(0, 2).map(a => ({ action: String(a.action || 'REORDER'), quantity: Math.round(a.quantity), reason: String(a.reason || '') }))
         : null;
-      const recId = Number(db.run(`INSERT INTO recommendations (run_id, sku_id, rule_flags, rule_action, rule_qty, rule_reason, rule_alternatives, rule_forecast,
+      const recId = await t.insert(`INSERT INTO recommendations (run_id, sku_id, rule_flags, rule_action, rule_qty, rule_reason, rule_alternatives, rule_forecast,
               llm_flags, llm_action, llm_qty, llm_reason, llm_alternatives, llm_forecast, llm_exception, source,
               flags, action, quantity, reason, alternatives, forecast, is_exception, status)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -199,11 +217,11 @@ async function executeRun({ cfg, db, llm, runId }) {
       g ? sortFlags(g.flags) : null, g ? g.action : null, g ? Math.round(g.quantity) : null, g ? g.reason : null, gAlts, g ? g.forecast_next_4_weeks.map(Math.round) : null, g ? g.exception || null : null,
       g ? 'gemini' : 'rules',
       r.flags, r.action, r.quantity, g ? g.reason : r.reason, gAlts && gAlts.length ? gAlts : r.alternatives, g ? g.forecast_next_4_weeks.map(Math.round) : r.forecast,
-      isExc ? 1 : 0, isExc ? 'exception_open' : 'pending').lastInsertRowid);
+      isExc ? 1 : 0, isExc ? 'exception_open' : 'pending');
 
       if (isExc) {
         types.sort((a, b) => EXCEPTION_PRIORITY.indexOf(a) - EXCEPTION_PRIORITY.indexOf(b));
-        db.run('INSERT INTO exceptions (run_id, sku_id, recommendation_id, primary_type, types, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        await t.run('INSERT INTO exceptions (run_id, sku_id, recommendation_id, primary_type, types, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
           runId, m.sku_id, recId, types[0], types, details, 'open');
       }
     }
@@ -216,28 +234,46 @@ async function executeRun({ cfg, db, llm, runId }) {
       orphanGroups.get(k).push({ type: 'DATA_ISSUE', text: `Data problem that could not be fixed automatically: ${iss.text}` });
     }
     for (const [k, details] of orphanGroups) {
-      db.run('INSERT INTO exceptions (run_id, sku_id, recommendation_id, primary_type, types, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      await t.run('INSERT INTO exceptions (run_id, sku_id, recommendation_id, primary_type, types, details, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
         runId, k, null, 'DATA_ISSUE', ['DATA_ISSUE'], details, 'open');
     }
 
-    db.run(`UPDATE runs SET status = 'ready', finished_at = ?, ai_status = ?, ai_note = ?, festival = ?, festival_multiplier = ?,
+    await t.run(`UPDATE runs SET status = 'ready', progress = NULL, lease_until = NULL, finished_at = ?, ai_status = ?, ai_note = ?, festival = ?, festival_multiplier = ?,
             data_as_of = ?, latest_week = ?, sku_count = ?, rules_snapshot = ?, cleaning_summary = ? WHERE id = ?`,
     nowIso(), aiStatus, aiNote || null, numbers.festival ? 1 : 0, numbers.uplift, dataAsOf, clean.anchorWeek,
     numbers.metrics.length, rulesText, cleaningSummary, runId);
   });
+  return { done: true };
 }
 
-// Creates and runs a planning run. Returns the run id.
+// One step of a run, within a time budget. Takes a "lease" on the run first so two servers
+// never work on the same run at once. Returns { done, leased }.
+async function stepRun({ cfg, db, llm, runId, budgetMs = Infinity }) {
+  const now = new Date();
+  const leaseMs = Number.isFinite(budgetMs) ? budgetMs + 60000 : 24 * 3600 * 1000;
+  const got = await db.run(`UPDATE runs SET lease_until = ? WHERE id = ? AND status = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
+    new Date(now.getTime() + leaseMs).toISOString(), runId, now.toISOString());
+  if (!got.changes) return { done: false, leased: false };
+  try {
+    await executeRun({ cfg, db, llm, runId, deadline: now.getTime() + budgetMs });
+    return { done: true, leased: true };
+  } catch (e) {
+    if (e instanceof ai.OutOfTimeError) {
+      await db.run('UPDATE runs SET lease_until = NULL WHERE id = ?', runId);
+      return { done: false, leased: true };
+    }
+    console.error(e);
+    await failRun(db, runId, 'Something went wrong during the run: ' + (e.userMessage || e.message));
+    return { done: true, leased: true };
+  }
+}
+
+// Creates and runs a whole planning run in one go (on your own computer). Returns the run id.
 async function runPlanning({ cfg, db, llm, runDate, trigger = 'manual' }) {
   const date = runDate || cfg.runDate || todayStr();
-  const runId = createRun(db, { runDate: date, trigger });
-  try {
-    await executeRun({ cfg, db, llm, runId });
-  } catch (e) {
-    console.error(e);
-    failRun(db, runId, 'Something went wrong during the run: ' + (e.userMessage || e.message));
-  }
+  const runId = await createRun(db, { runDate: date, trigger });
+  await stepRun({ cfg, db, llm, runId });
   return runId;
 }
 
-module.exports = { runPlanning, createRun, executeRun, unusualDistributors };
+module.exports = { runPlanning, createRun, executeRun, stepRun, unusualDistributors };

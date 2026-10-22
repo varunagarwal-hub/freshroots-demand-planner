@@ -5,19 +5,19 @@ const assert = require('node:assert/strict');
 const h = require('./helpers');
 
 async function ruleAnswers() {
-  const base = h.setup();
-  return h.recsBySku(base.db, await h.run(base));
+  const base = (await h.setup());
+  return (await h.recsBySku(base.db, await h.run(base)));
 }
 
 test('Gemini agreeing with the rules: no exceptions, Gemini reasons shown', async () => {
   const answers = await ruleAnswers();
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const llm = h.fakeGemini(answers);
   const runId = await h.run(ctx, llm);
-  const run = ctx.db.get('SELECT * FROM runs WHERE id = ?', runId);
+  const run = (await ctx.db.get('SELECT * FROM runs WHERE id = ?', runId));
   assert.equal(run.ai_status, 'ok');
-  assert.equal(h.exceptions(ctx.db, runId).length, 0);
-  const recs = h.recsBySku(ctx.db, runId);
+  assert.equal((await h.exceptions(ctx.db, runId)).length, 0);
+  const recs = (await h.recsBySku(ctx.db, runId));
   assert.equal(recs.SKU001.source, 'gemini');
   assert.equal(recs.SKU001.reason, 'Rule check applied (fake Gemini).');
   assert.equal(recs.SKU001.rule_reason.includes('Rule 1'), true, 'rule checker reason kept alongside');
@@ -25,7 +25,7 @@ test('Gemini agreeing with the rules: no exceptions, Gemini reasons shown', asyn
 
 test('a wrong Gemini answer becomes an LLM_RULE_MISMATCH exception showing both answers', async () => {
   const answers = await ruleAnswers();
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const llm = h.fakeGemini(answers, {
     overrides: {
       SKU003: { flags: [], action: 'NO_ACTION', quantity: 0 },          // wrong: should be stockout risk
@@ -33,12 +33,12 @@ test('a wrong Gemini answer becomes an LLM_RULE_MISMATCH exception showing both 
     },
   });
   const runId = await h.run(ctx, llm);
-  const exc = Object.fromEntries(h.exceptions(ctx.db, runId).map(e => [e.sku_id, e]));
+  const exc = Object.fromEntries((await h.exceptions(ctx.db, runId)).map(e => [e.sku_id, e]));
   assert.deepEqual(Object.keys(exc).sort(), ['SKU003', 'SKU006']);
   assert.ok(exc.SKU003.types.includes('LLM_RULE_MISMATCH'));
   assert.match(exc.SKU003.details[0].text, /Gemini: none; rules: STOCKOUT_RISK/);
   assert.match(exc.SKU006.details[0].text, /quantity \(Gemini: 100; rules: 0\)/);
-  const recs = h.recsBySku(ctx.db, runId);
+  const recs = (await h.recsBySku(ctx.db, runId));
   assert.equal(recs.SKU003.llm_action, 'NO_ACTION');
   assert.equal(recs.SKU003.rule_action, 'REORDER_IMMEDIATE');
   assert.equal(recs.SKU003.status, 'exception_open');
@@ -46,7 +46,7 @@ test('a wrong Gemini answer becomes an LLM_RULE_MISMATCH exception showing both 
 
 test('SKUs are sent in batches of the configured size', async () => {
   const answers = await ruleAnswers();
-  const ctx = h.setup({ settingsEdit: s => s.replace('batch_size: 25', 'batch_size: 4') });
+  const ctx = (await h.setup({ settingsEdit: s => s.replace('batch_size: 25', 'batch_size: 4') }));
   const llm = h.fakeGemini(answers);
   await h.run(ctx, llm);
   assert.equal(llm.calls, 4, '15 SKUs in batches of 4 = 4 requests');
@@ -54,7 +54,7 @@ test('SKUs are sent in batches of the configured size', async () => {
 
 test('the same unchanged data is never sent to Gemini twice', async () => {
   const answers = await ruleAnswers();
-  const ctx = h.setup({ dataFolder: h.DIRTY });
+  const ctx = (await h.setup({ dataFolder: h.DIRTY }));
   const llm = h.fakeGemini(answers);
   await h.run(ctx, llm);
   const first = llm.calls;
@@ -66,19 +66,19 @@ test('the same unchanged data is never sent to Gemini twice', async () => {
 test('broken JSON is retried once; a second broken answer falls back to the rule checker', async () => {
   const answers = await ruleAnswers();
   // Retry succeeds
-  let ctx = h.setup();
+  let ctx = (await h.setup());
   let llm = h.fakeGemini(answers, { script: ['this is not json'] });
   let runId = await h.run(ctx, llm);
   assert.equal(llm.calls, 2);
-  assert.equal(ctx.db.get('SELECT ai_status FROM runs WHERE id = ?', runId).ai_status, 'ok');
+  assert.equal((await ctx.db.get('SELECT ai_status FROM runs WHERE id = ?', runId)).ai_status, 'ok');
 
   // Both attempts broken -> rules for that batch
-  ctx = h.setup();
+  ctx = (await h.setup());
   llm = h.fakeGemini(answers, { script: ['{"skus": "nope"}', '{bad'] });
   runId = await h.run(ctx, llm);
   assert.equal(llm.calls, 2);
-  const run = ctx.db.get('SELECT * FROM runs WHERE id = ?', runId);
+  const run = (await ctx.db.get('SELECT * FROM runs WHERE id = ?', runId));
   assert.equal(run.status, 'ready');
   assert.equal(run.ai_status, 'rules_only');
-  assert.ok(Object.values(h.recsBySku(ctx.db, runId)).every(r => r.source === 'rules'));
+  assert.ok(Object.values((await h.recsBySku(ctx.db, runId))).every(r => r.source === 'rules'));
 });

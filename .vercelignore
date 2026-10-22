@@ -1,0 +1,12 @@
+# Never upload secrets or local data to Vercel
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+exports/
+public/
+node_modules/
+.claude/
+tests/
+data/test_dirty/

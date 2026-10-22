@@ -68,7 +68,7 @@ test('money uses Indian format and weeks of cover one decimal place', () => {
 });
 
 test('the app serves every page and the APIs the pages use', async () => {
-  const ctx = h.setup();
+  const ctx = (await h.setup());
   const srv = await h.startServer(ctx);
   try {
     const html = await fetch(srv.base + '/').then(r => r.text());
@@ -81,8 +81,7 @@ test('the app serves every page and the APIs the pages use', async () => {
     }
     // Review time is recorded.
     const sid = (await srv.call('POST', `/api/runs/${runId}/review/start`)).data.session_id;
-    ctx.db.run("UPDATE review_sessions SET last_seen_at = datetime('now', '-60 seconds') WHERE id = ?", sid);
-    ctx.db.run('UPDATE review_sessions SET last_seen_at = ? WHERE id = ?', new Date(Date.now() - 60000).toISOString(), sid);
+    await ctx.db.run('UPDATE review_sessions SET last_seen_at = ? WHERE id = ?', new Date(Date.now() - 60000).toISOString(), sid);
     const s = (await srv.call('POST', `/api/review-sessions/${sid}/ping`)).data;
     assert.ok(s.seconds >= 59 && s.seconds < 120);
   } finally { await srv.close(); }

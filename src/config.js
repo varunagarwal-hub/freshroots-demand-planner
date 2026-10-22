@@ -62,12 +62,25 @@ function loadConfig(overrides = {}) {
     geminiModel: (process.env.GEMINI_MODEL || 'gemini-flash-latest').trim(),
     runDate: overrides.runDate !== undefined ? overrides.runDate : (process.env.RUN_DATE || '').trim(),
     port: +(process.env.PORT || 8420),
+    // On Vercel: no local files can be written, the schedule is a Vercel Cron job, and a login is required.
+    cloud: !!process.env.VERCEL,
+    appPassword: (process.env.APP_PASSWORD || '').trim(),
+    cronSecret: (process.env.CRON_SECRET || '').trim(),
   };
 }
 
+// The current rules text: an online edit (saved in the database) wins over the rules.yaml file.
+async function rulesText(cfg, db) {
+  if (db) {
+    const row = await db.get("SELECT content FROM config_files WHERE name = 'rules.yaml'");
+    if (row) return { text: row.content, source: 'database' };
+  }
+  return { text: fs.readFileSync(cfg.rulesPath, 'utf8'), source: 'file' };
+}
+
 // Rules are re-read on every run, so edits apply without restarting.
-function loadRules(cfg) {
-  const text = fs.readFileSync(cfg.rulesPath, 'utf8');
+async function loadRules(cfg, db) {
+  const { text } = await rulesText(cfg, db);
   const rules = YAML.parse(text);
   const problems = validateRules(rules);
   if (problems.length) {
@@ -78,4 +91,4 @@ function loadRules(cfg) {
   return { rules, text };
 }
 
-module.exports = { ROOT, loadConfig, loadRules, validateRules, readYaml };
+module.exports = { ROOT, loadConfig, loadRules, rulesText, validateRules, readYaml };

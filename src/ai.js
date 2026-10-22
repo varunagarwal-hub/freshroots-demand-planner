@@ -5,6 +5,9 @@ const crypto = require('crypto');
 const { nowIso } = require('./db');
 
 class AiUnavailableError extends Error {}
+// Raised when there is not enough time left in this server call to ask Gemini again.
+// The run is saved as "in progress" and the next call carries on (finished answers are cached).
+class OutOfTimeError extends Error {}
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -18,6 +21,7 @@ class GeminiClient {
     this.maxWaitMs = maxWaitSeconds * 1000;
     this.lastCall = 0;
     this.calls = 0;
+    this.deadline = Infinity; // set per server call on Vercel
   }
 
   async generateJson(prompt) {
@@ -26,6 +30,7 @@ class GeminiClient {
     for (let attempt = 0; ; attempt++) {
       const wait = this.lastCall + this.gapMs - Date.now();
       if (wait > 0) await sleep(wait);
+      if (Date.now() > this.deadline) throw new OutOfTimeError('Out of time for this step.');
       this.lastCall = Date.now();
       this.calls++;
       try {
@@ -44,6 +49,7 @@ class GeminiClient {
           if (attempt >= this.retries || delay > this.maxWaitMs) {
             throw new AiUnavailableError('Gemini free-tier limit reached. Try again later.');
           }
+          if (Date.now() + delay > this.deadline) throw new OutOfTimeError('Out of time while waiting for Gemini.');
           await sleep(delay);
           continue;
         }
@@ -82,9 +88,10 @@ function parseJsonText(text) {
 // Asks for JSON, validates it, retries once if broken, and caches good answers so the
 // same unchanged data is never sent to Gemini twice.
 // Returns { value, cached } or { value: null, error }.
-async function askJson({ llm, db, model, prompt, validate }) {
+// deadline: no new Gemini request is started after this time (OutOfTimeError instead).
+async function askJson({ llm, db, model, prompt, validate, deadline = Infinity }) {
   const key = crypto.createHash('sha256').update((model || '') + '\n' + prompt).digest('hex');
-  const hit = db.get('SELECT response FROM llm_cache WHERE key = ?', key);
+  const hit = await db.get('SELECT response FROM llm_cache WHERE key = ?', key);
   if (hit) {
     const v = parseJsonText(hit.response);
     if (v && validate(v) === true) return { value: v, cached: true };
@@ -92,11 +99,13 @@ async function askJson({ llm, db, model, prompt, validate }) {
   let p = prompt;
   let lastProblem = '';
   for (let attempt = 0; attempt < 2; attempt++) {
-    const text = await llm.generateJson(p); // AiUnavailableError propagates
+    if (Date.now() > deadline) throw new OutOfTimeError('Out of time for this step.');
+    const text = await llm.generateJson(p); // AiUnavailableError / OutOfTimeError propagate
     const v = parseJsonText(text);
     const check = v ? validate(v) : 'The answer was not valid JSON.';
     if (check === true) {
-      db.run('INSERT OR REPLACE INTO llm_cache (key, created_at, response) VALUES (?, ?, ?)', key, nowIso(), JSON.stringify(v));
+      await db.run(`INSERT INTO llm_cache (key, created_at, response) VALUES (?, ?, ?)
+        ON CONFLICT (key) DO UPDATE SET created_at = excluded.created_at, response = excluded.response`, key, nowIso(), JSON.stringify(v));
       return { value: v, cached: false };
     }
     lastProblem = check;
@@ -210,6 +219,6 @@ function validateForecast(batch) {
 }
 
 module.exports = {
-  AiUnavailableError, GeminiClient, makeClient, askJson, parseJsonText,
+  AiUnavailableError, OutOfTimeError, GeminiClient, makeClient, askJson, parseJsonText,
   cleaningPrompt, validateCleaning, forecastPrompt, validateForecast, EXC_TYPES, ACTIONS,
 };
