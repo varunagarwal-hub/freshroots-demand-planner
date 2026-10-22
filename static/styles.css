@@ -102,9 +102,8 @@ kbd {
 .page-title { font-size: 32px; font-weight: 400; letter-spacing: -.02em; line-height: 1.15; margin-top: 6px; }
 .line-mask { display: block; overflow: hidden; padding-bottom: 2px; }
 .line-mask > span { display: inline-block; }
-.meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
-.meta-item { display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-left: 1px solid var(--rule); line-height: 1.2; }
-.meta-item:first-child { padding-left: 0; border-left: 0; }
+.meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+.meta-item { display: inline-flex; align-items: center; gap: 7px; line-height: 1.2; }
 .meta-item .k { color: var(--muted); }
 .meta-item b { font-weight: 500; color: var(--ink); }
 .head-actions { display: flex; align-items: center; gap: 10px; }
@@ -502,7 +501,6 @@ table.ledger tfoot td { border-top: 1px solid var(--rule-strong); border-bottom:
   .masthead { position: static; }
   .logo-div, .logo-sub { display: none; }
   .page-title { font-size: 26px; }
-  .meta-item { padding: 2px 10px; }
   .figure .value { font-size: 28px; }
   .cases-overview { grid-template-columns: 1fr; }
   .cases-overview > div + div { border-left: 0; border-top: 1px solid var(--rule); }
@@ -520,6 +518,10 @@ table.ledger tfoot td { border-top: 1px solid var(--rule-strong); border-bottom:
   .search .input { width: 170px; }
   .statement { font-size: 18px; }
 }
+
+/* Narrow windows: keep the decision columns in view */
+@media (max-width: 860px) { .hide-sm { display: none; } .prod .name { max-width: 170px; } .decision-row kbd { display: none; } .decision-row { gap: 8px; } .drawer-head, .drawer-body, .drawer-foot { padding-left: 20px; padding-right: 20px; } }
+@media (max-width: 700px) { .hide-xs { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

@@ -523,7 +523,7 @@
   }
 
   const COLS = [
-    ['sku_id', 'Product'], [null, 'Trend'], ['avg_12w', 'Avg 12w', 'num'], ['avg_4w', 'Avg 4w', 'num'], ['stock_on_hand', 'Stock', 'num'],
+    ['sku_id', 'Product'], [null, 'Trend', 'hide-sm'], ['avg_12w', 'Avg 12w', 'num hide-sm'], ['avg_4w', 'Avg 4w', 'num hide-sm'], ['stock_on_hand', 'Stock', 'num hide-xs'],
     ['weeks_of_cover', 'Cover', 'num'], [null, 'Flags'], ['action', 'Recommendation'], ['quantity', 'Qty', 'num'], ['status', 'Decision'],
   ];
 
@@ -533,10 +533,10 @@
     const act = changed ? r.decided_action : r.action;
     return `<tr class="clickable${i === S.sel ? ' selected' : ''}" data-id="${r.id}" data-i="${i}" tabindex="-1" aria-selected="${i === S.sel}">
       <td><div class="prod"><div class="name" title="${esc(r.sku?.SKU_Name)}">${esc(r.sku?.SKU_Name)}</div><div class="code">${esc(r.sku_id)} · ${esc(r.sku?.Category)}</div></div></td>
-      <td>${sparkline(r.history)}</td>
-      <td class="num">${fmt.dec1(r.avg_12w)}</td>
-      <td class="num">${fmt.dec1(r.avg_4w)}</td>
-      <td class="num">${fmt.int(r.stock_on_hand)}</td>
+      <td class="hide-sm">${sparkline(r.history)}</td>
+      <td class="num hide-sm">${fmt.dec1(r.avg_12w)}</td>
+      <td class="num hide-sm">${fmt.dec1(r.avg_4w)}</td>
+      <td class="num hide-xs">${fmt.int(r.stock_on_hand)}</td>
       <td class="num">${coverHtml(r)}</td>
       <td>${flagsHtml(r.flags)}</td>
       <td><div class="rec">${actionText(act)}${changed && (act !== r.action || qty !== r.quantity) ? `<span class="was">was ${esc(ACTION_TEXT[r.action])}${r.quantity ? ' · ' + fmt.int(r.quantity) : ''}</span>` : ''}</div></td>
@@ -910,8 +910,8 @@
         <span class="btn">Choose files</span>
         <input id="sap-upload" type="file" accept=".csv,text/csv" multiple hidden>
       </label>
-      <div class="table-wrap" style="margin-top:12px"><table class="ledger"><thead><tr><th>File</th><th>Columns</th><th>Source</th><th class="num">Rows</th><th>Uploaded</th><th></th></tr></thead><tbody>
-      ${files.map(f => { const missingOptional = f.optional && f.source === 'missing'; const [c, m, t] = missingOptional ? ['muted', 'm-none', 'Not provided'] : (SOURCE[f.source] || ['muted', 'm-none', f.source]); return `<tr><td class="mono">${esc(f.name)}${f.optional ? ' <span class="muted small" style="font-family:var(--sans)">optional</span>' : ''}</td><td class="muted small">${esc(f.columns.join(', '))}</td>
+      <div class="table-wrap" style="margin-top:12px"><table class="ledger"><thead><tr><th>File</th><th class="hide-sm">Columns</th><th>Source</th><th class="num">Rows</th><th>Uploaded</th><th></th></tr></thead><tbody>
+      ${files.map(f => { const missingOptional = f.optional && f.source === 'missing'; const [c, m, t] = missingOptional ? ['muted', 'm-none', 'Not provided'] : (SOURCE[f.source] || ['muted', 'm-none', f.source]); return `<tr><td class="mono">${esc(f.name)}${f.optional ? ' <span class="muted small" style="font-family:var(--sans)">optional</span>' : ''}</td><td class="muted small hide-sm">${esc(f.columns.join(', '))}</td>
         <td><span class="st ${c}"><span class="marker ${m}"></span>${t}</span></td>
         <td class="num">${f.rows === undefined ? '–' : fmt.int(f.rows)}</td><td>${f.uploaded_at ? fmt.dateTime(f.uploaded_at) : '<span class="muted">–</span>'}</td>
         <td class="num">${f.source === 'uploaded' ? `<button class="text-btn" type="button" data-unupload="${esc(f.name)}">Remove upload</button>` : ''}</td></tr>`; }).join('')}
@@ -984,6 +984,9 @@
   function makeChart(id, cfg) {
     const el = document.getElementById(id);
     if (!el || !window.Chart) return;
+    // Nothing to plot yet: say so instead of drawing empty axes.
+    const hasData = cfg.data.datasets.some(d => d.type !== 'line' || !String(d.label).startsWith('Limit') ? d.data.some(v => v !== null && v !== undefined && v !== 0) : false);
+    if (!hasData && !cfg.keepEmpty) { el.closest('.chart-box').innerHTML = emptyState('No data yet', 'Nothing to chart yet', 'This fills in as runs are reviewed.'); return; }
     S.charts.push(new Chart(el, cfg));
   }
   const tickFont = { family: "'IBM Plex Mono', monospace", size: 11 };
@@ -1020,6 +1023,7 @@
         scales: { y: yAxis({ suggestedMax: band[1] * 1.25, ticks: { callback: v => fmt.inr(v) } }), x: xAxis },
       },
       plugins: [bandPlugin],
+      keepEmpty: true,
     });
   }
 
@@ -1086,11 +1090,12 @@
       const types = EXC_ORDER.filter(t => runs.some(r => r.exceptions_by_type[t]));
       makeChart('ch-exc', {
         type: 'bar',
-        data: { labels, datasets: (types.length ? types : ['DATA_ISSUE']).map(t => ({ label: EXC_INFO[t].title, data: runs.map(r => r.exceptions_by_type[t] || 0), backgroundColor: SERIES[EXC_ORDER.indexOf(t)], borderColor: '#fff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 36 })) },
+        data: { labels, datasets: types.map(t => ({ label: EXC_INFO[t].title, data: runs.map(r => r.exceptions_by_type[t] || 0), backgroundColor: SERIES[EXC_ORDER.indexOf(t)], borderColor: '#fff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 36 })) },
         options: { scales: { x: { ...xAxis, stacked: true }, y: yAxis({ stacked: true, ticks: { precision: 0 } }) } },
       });
       makeChart('ch-mismatch', {
         type: 'line',
+        keepEmpty: true,
         data: { labels, datasets: [{ label: 'Mismatch rate', data: runs.map(r => r.mismatch_rate), borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2, pointRadius: 4, pointStyle: 'rect', spanGaps: false }] },
         options: { scales: { y: yAxis({ suggestedMax: 0.3, ticks: pctTicks }), x: xAxis }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `Mismatch: ${fmt.pct(c.parsed.y)}` } } } },
       });
