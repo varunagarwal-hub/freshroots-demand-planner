@@ -1,8 +1,8 @@
 // One-time connection to HubSpot. Run it yourself with:
 //   node scripts/setup-hubspot.js
-// It asks for the access key of a HubSpot private app, checks it, lets you choose the deal
-// pipeline and stage for new purchase orders, and saves the settings in .env (this computer)
-// and, if this folder is linked, in Vercel. The key is never printed.
+// It asks for a HubSpot service key (older accounts: a private app's access token), checks it,
+// lets you choose the deal pipeline and stage for new purchase orders, and saves the settings
+// in .env (this computer) and, if this folder is linked, in Vercel. The key is never printed.
 const { SCOPES, hubspotConfig, ensurePoProperty, call } = require('../src/hubspot');
 const { vercelLinked, ask, askHidden, vercel, setVar, writeLocalEnv } = require('./secrets-helpers');
 
@@ -25,16 +25,14 @@ async function main() {
   console.log(`
 Freshroots Demand Planner – connect HubSpot
 
-1. In HubSpot (as a super admin), click the settings icon, then Integrations > Private Apps
-   (in some accounts: Development > Legacy apps > Create > Private), and create an app
-   called "Freshroots planner".
-2. On its Scopes tab, tick these permissions:
+1. In HubSpot (as a super admin) go to Development > Keys > Service Keys and create a key
+   called "Freshroots planner" (older accounts: Settings > Integrations > Private Apps).
+2. Give it these scopes:
      ${SCOPES.join('\n     ')}
-   (In older accounts products may be listed as "e-commerce" instead of crm.objects.products.read.)
-3. Create the app, then on its Auth tab click "Show token" and copy the access token.
+3. Create it, then open "Freshroots planner" on the Service Keys page and copy the key.
 `);
-  const token = await askHidden('Access token: ');
-  if (!token) { console.log('No token entered.'); process.exit(1); }
+  const token = await askHidden('Service key: ');
+  if (!token) { console.log('No key entered.'); process.exit(1); }
   const hs = hubspotConfig({ ...process.env, HUBSPOT_ACCESS_TOKEN: token });
 
   let info;

@@ -236,8 +236,8 @@ app. The CSV download stays as a fallback.
   product's price.
 
 **One-time connection** (about 10 minutes, with a HubSpot super admin). In HubSpot create a
-*private app* (Settings > Integrations > Private Apps; in some accounts Development > Legacy
-apps) with these permissions: `crm.objects.companies.read`, `crm.objects.deals.read`,
+*service key* called "Freshroots planner" (Development > Keys > Service Keys; older accounts
+use a private app under Settings > Integrations > Private Apps) with these scopes: `crm.objects.companies.read`, `crm.objects.deals.read`,
 `crm.objects.deals.write`, `crm.objects.line_items.read`, `crm.objects.line_items.write`,
 `crm.objects.products.read`, `crm.schemas.deals.read`, `crm.schemas.deals.write`. Then open
 a terminal in this folder and run:
@@ -246,10 +246,10 @@ a terminal in this folder and run:
 node scripts/setup-hubspot.js
 ```
 
-Paste the app's access token when asked (it shows as `****`). The script checks it, lets you
+Paste the service key when asked (it shows as `****`). The script checks it, lets you
 choose the deal pipeline and the stage new purchase orders start in, saves the settings in
 `.env` (this computer) and, if you agree, in Vercel, and redeploys the online version. The
-token is never shown or uploaded to GitHub.
+key is never shown or uploaded to GitHub.
 
 **How records are matched.** When names or codes in HubSpot differ, write them under
 `hubspot:` in `settings.yaml`; a company can also be given by its HubSpot record ID:

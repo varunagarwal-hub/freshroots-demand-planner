@@ -2,15 +2,16 @@
 // distributor's Company) with one line item per SKU (linked to the HubSpot Product with that SKU).
 // Procurement then moves the deals through their pipeline in HubSpot. Nothing goes to a distributor.
 //
-// Connection settings (kept secret, in .env or in Vercel): HUBSPOT_ACCESS_TOKEN (a private app
-// key), and optionally HUBSPOT_PIPELINE_ID and HUBSPOT_STAGE_ID for where new deals go.
+// Connection settings (kept secret, in .env or in Vercel): HUBSPOT_ACCESS_TOKEN (a HubSpot service
+// key; older accounts: a private app token), and optionally HUBSPOT_PIPELINE_ID and
+// HUBSPOT_STAGE_ID for where new deals go.
 // Run "node scripts/setup-hubspot.js" once to create them.
 const { nowIso } = require('./db');
 
 // The deal property that carries the planner's PO number, so a PO is never created twice.
 const PO_PROPERTY = 'freshroots_po_number';
 
-// The private app permissions the connection needs.
+// The permissions (scopes) the service key needs.
 const SCOPES = [
   'crm.objects.companies.read', 'crm.objects.deals.read', 'crm.objects.deals.write',
   'crm.objects.line_items.read', 'crm.objects.line_items.write', 'crm.objects.products.read',
@@ -54,7 +55,7 @@ async function call(hs, method, path, json) {
     // HubSpot allows only a few search requests a second; wait and try again.
     if (res.status === 429 && attempt < 4) { await new Promise(r => setTimeout(r, 1100 * (attempt + 1))); continue; }
     if (res.status === 401) throw new HubSpotError('HubSpot did not accept the saved access key. Run "node scripts/setup-hubspot.js" again to reconnect.');
-    if (res.status === 403) throw new HubSpotError(`The HubSpot private app is missing a permission (${data.message || 'forbidden'}). Add the permissions listed in the README and try again.`);
+    if (res.status === 403) throw new HubSpotError(`The HubSpot service key is missing a permission (${data.message || 'forbidden'}). Add the permissions listed in the README and try again.`);
     if (res.status === 404 && method === 'GET') return null;
     if (!res.ok) throw new HubSpotError(`HubSpot refused the request: ${data.message || `error ${res.status}`}`);
     return data;
