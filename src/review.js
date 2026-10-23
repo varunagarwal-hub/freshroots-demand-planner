@@ -143,7 +143,7 @@ async function distributorNames(db, cfg) {
 
 const PO_HEADER = ['Purchase Order Number', 'Purchase Order Date', 'Vendor Name', 'Vendor ID', 'SKU', 'Item Name', 'Quantity', 'Unit', 'Status'];
 
-// The CSV file procurement imports into Zoho, built from the saved draft PO lines.
+// The draft PO file (CSV) procurement can download, built from the saved draft PO lines.
 async function poCsv(db, runId) {
   const rows = await db.all('SELECT * FROM draft_pos WHERE run_id = ? ORDER BY po_number, sku_id', runId);
   if (!rows.length) return null;

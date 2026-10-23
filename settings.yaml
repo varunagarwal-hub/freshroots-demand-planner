@@ -58,15 +58,17 @@ kill_criteria:
     runs_in_a_row: 2
     message: "Decisions are being made on data older than a week."
 
-# Zoho Inventory (used by "Send to Zoho" on the Purchase orders page).
-# The connection itself is secret and set up once with: node scripts/setup-zoho.js
-zoho:
-  # Each distributor is matched to the Zoho vendor with the same name as in
-  # distributor_master.csv (or the same name as its ID). If the names differ, write
-  # the Zoho vendor name here, for example:
+# HubSpot (used by "Send to HubSpot" on the Purchase orders page). Each purchase order
+# becomes a deal for the distributor's company, with one line item per SKU.
+# The connection itself is secret and set up once with: node scripts/setup-hubspot.js
+hubspot:
+  # Each distributor is matched to the HubSpot company with the same name as in
+  # distributor_master.csv (or the same name as its ID). If the names differ, write the
+  # HubSpot company name, or its HubSpot record ID, here, for example:
   #   DIST001: "NutriFlow Distributors Pvt Ltd"
-  vendors: {}
-  # Each SKU is matched to the Zoho item with the same SKU. If Zoho uses other codes,
-  # write them here, for example:
+  #   DIST002: 18273645012
+  companies: {}
+  # Each SKU is matched to the HubSpot product with the same SKU. If HubSpot uses other
+  # codes, write them here, for example:
   #   SKU001: "FR-MANGO-200"
-  items: {}
+  products: {}

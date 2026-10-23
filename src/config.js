@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const YAML = require('yaml');
-const { zohoConfig } = require('./zoho');
+const { hubspotConfig } = require('./hubspot');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -67,7 +67,7 @@ function loadConfig(overrides = {}) {
     cloud: !!process.env.VERCEL,
     appPassword: (process.env.APP_PASSWORD || '').trim(),
     cronSecret: (process.env.CRON_SECRET || '').trim(),
-    zoho: zohoConfig(process.env),
+    hubspot: hubspotConfig(process.env),
   };
 }
 

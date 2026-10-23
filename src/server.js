@@ -13,7 +13,7 @@ const { makeClient } = require('./ai');
 const { checkUpload, FILES, OPTIONAL_FILES } = require('./loader');
 const review = require('./review');
 const metrics = require('./metrics');
-const zoho = require('./zoho');
+const hubspot = require('./hubspot');
 const { todayStr, parseDate, parseCsv } = require('./util');
 
 const j = s => (s === null || s === undefined ? null : JSON.parse(s));
@@ -37,7 +37,7 @@ function freshConfig(cfg) {
     geminiApiKey: cfg.fixed ? cfg.geminiApiKey : (env.GEMINI_API_KEY ?? cfg.geminiApiKey ?? '').trim(),
     geminiModel: cfg.fixed ? cfg.geminiModel : (env.GEMINI_MODEL || cfg.geminiModel).trim(),
     runDate: cfg.fixed ? cfg.runDate : (env.RUN_DATE ?? cfg.runDate ?? '').trim(),
-    zoho: cfg.fixed || cfg.cloud ? cfg.zoho : zoho.zohoConfig({ ...process.env, ...env }),
+    hubspot: cfg.fixed || cfg.cloud ? cfg.hubspot : hubspot.hubspotConfig({ ...process.env, ...env }),
   };
 }
 
@@ -248,7 +248,8 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
       next_scheduled: next ? next.toISOString() : null,
       schedule: c.settings.schedule || null,
       po_group_by: c.settings.purchase_orders?.group_by || 'Distributor_ID',
-      zoho_connected: zoho.isConfigured(c.zoho),
+      hubspot_connected: hubspot.isConfigured(c.hubspot),
+      hubspot_deal_url: c.hubspot.portalId ? `https://${c.hubspot.uiDomain}/contacts/${c.hubspot.portalId}/record/0-3/` : null,
       cloud: cfg.cloud,
       login: passwordRequired(),
       warnings: metrics.killWarnings(perRun, c.settings.kill_criteria),
@@ -317,15 +318,15 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
   app.post('/api/runs/:id/draft-pos', wrap((req) => review.createDraftPOs(db, freshConfig(cfg), Number(req.params.id))));
   app.get('/api/runs/:id/draft-pos', wrap((req) => db.all('SELECT * FROM draft_pos WHERE run_id = ? ORDER BY po_number, sku_id', req.params.id)));
   app.get('/api/draft-pos', wrap(() => db.all(`SELECT run_id, po_number, MIN(party_id) AS party_id, MIN(party_name) AS party_name, MIN(po_date) AS po_date,
-      MIN(file_name) AS file_name, MIN(created_at) AS created_at, COUNT(*) AS lines, SUM(quantity) AS units, MIN(zoho_po_number) AS zoho_po_number, MIN(zoho_po_id) AS zoho_po_id
+      MIN(file_name) AS file_name, MIN(created_at) AS created_at, COUNT(*) AS lines, SUM(quantity) AS units, MIN(hubspot_deal_id) AS hubspot_deal_id
       FROM draft_pos GROUP BY run_id, po_number ORDER BY run_id DESC, po_number`)));
-  // Creates the run's draft POs in Zoho Inventory (as drafts). Returns any matching problems instead of sending.
-  app.post('/api/runs/:id/zoho', wrap(async (req) => {
+  // Creates the run's draft POs in HubSpot as deals. Returns any matching problems instead of sending.
+  app.post('/api/runs/:id/hubspot', wrap(async (req) => {
     const c = freshConfig(cfg);
     try {
-      return await zoho.sendRun(db, c.zoho, Number(req.params.id), c.settings.zoho || {});
+      return await hubspot.sendRun(db, c.hubspot, Number(req.params.id), c.settings.hubspot || {});
     } catch (e) {
-      if (e instanceof zoho.ZohoError) throw new review.UserError(e.message, e.status);
+      if (e instanceof hubspot.HubSpotError) throw new review.UserError(e.message, e.status);
       throw e;
     }
   }));

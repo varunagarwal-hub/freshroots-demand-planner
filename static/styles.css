@@ -684,3 +684,4 @@ table.grid tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+.st a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

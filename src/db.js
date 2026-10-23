@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS draft_pos (
   sku_id TEXT, item_name TEXT, quantity {{REAL}}, unit TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
   file_name TEXT, created_at TEXT,
-  zoho_po_id TEXT, zoho_po_number TEXT, zoho_sent_at TEXT  -- set when sent to Zoho Inventory
+  hubspot_deal_id TEXT, hubspot_sent_at TEXT  -- set when sent to HubSpot as a deal
 );
 CREATE TABLE IF NOT EXISTS review_sessions (
   id {{ID}},
@@ -133,9 +133,8 @@ CREATE INDEX IF NOT EXISTS idx_met_run ON sku_metrics(run_id);
 const UPGRADES = [
   ['runs', 'progress', 'TEXT'],
   ['runs', 'lease_until', 'TEXT'],
-  ['draft_pos', 'zoho_po_id', 'TEXT'],
-  ['draft_pos', 'zoho_po_number', 'TEXT'],
-  ['draft_pos', 'zoho_sent_at', 'TEXT'],
+  ['draft_pos', 'hubspot_deal_id', 'TEXT'],
+  ['draft_pos', 'hubspot_sent_at', 'TEXT'],
 ];
 
 // SQLite accepts only numbers, strings and null; turn everything else into something it accepts.

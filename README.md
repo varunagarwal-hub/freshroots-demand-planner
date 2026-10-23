@@ -3,8 +3,8 @@
 A small app that runs on your own computer, or online on Vercel (see section 10). Twice a week it reads the SAP export, cleans
 the data, works out the numbers for every SKU, applies Raghav's rules (with Gemini as a
 second opinion), and shows Raghav a review page. Only the lines he approves become draft
-purchase orders, which procurement imports into Zoho Inventory. **The app never places
-an order itself.**
+purchase orders, which can be sent to HubSpot as deals or downloaded as a CSV file.
+**The app never places an order itself.**
 
 On your own computer everything is free: Node.js, a few small open-source packages, and Gemini's free tier.
 
@@ -50,7 +50,7 @@ saves every answer so the same data is never sent twice.
 |---|---|
 | **Review** | The main page. A run brief at the top (what needs ordering, pausing or deciding, and how much is reviewed), a cleaning summary, then every SKU with its numbers, a 12-week trend line, flags and the recommended action. Click a row for full details, Gemini's reason next to the rule checker's, and the alternatives. Approve, change the quantity, or reject. |
 | **Exceptions** | Items the system will not decide on its own (new launches, conflicting flags, sudden swings, unusual distributors, data problems, Gemini disagreeing with the rules). Each card says why you are needed. Pick an option and write a note. |
-| **Purchase orders** | When every exception is decided, click **Create purchase orders**. Only approved lines are included, grouped by distributor. Then click **Send to Zoho** to create them in Zoho Inventory as drafts (once Zoho is connected, see section 12), or download the CSV and import it in Zoho by hand. Decisions for that run are then locked. |
+| **Purchase orders** | When every exception is decided, click **Create purchase orders**. Only approved lines are included, grouped by distributor. Then click **Send to HubSpot** to create each one as a deal in HubSpot (once HubSpot is connected, see section 12), or download the CSV. Decisions for that run are then locked. |
 | **Runs & data** | Upload the SAP export files (drag and drop), and see every past run with its full cleaning log. |
 | **Performance** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
 | **Rules** | The current rules in plain words, the "to confirm with Raghav" list, and an editor for `rules.yaml`. |
@@ -134,7 +134,7 @@ is unavailable.
 | What | Where |
 |---|---|
 | All runs, cleaning changes, numbers, recommendations, decisions, override reasons, review times | `freshroots.db` (one SQLite database file; back it up by copying it) |
-| Draft PO files for Zoho | `exports/` |
+| Draft PO files (CSV) | `exports/` |
 | Rules | `rules.yaml` |
 | App settings | `settings.yaml` |
 | Gemini key and model | `.env` |
@@ -204,7 +204,7 @@ review, draft POs out. These links are still manual or missing:
 | Part | Today | To make it automatic |
 |---|---|---|
 | SAP export in | Someone uploads the 5 CSV files on **Runs & data** (or puts them in `data/sap_export/` on the computer version) | A scheduled SAP job that drops the files where the app can fetch them (shared drive, SFTP or email-to-storage). Needs SAP / IT access. |
-| Zoho Inventory out | Built: **Send to Zoho** creates draft POs in Zoho Inventory. Needs the one-time connection in section 12 | Run `node scripts/setup-zoho.js` once with a Zoho admin. |
+| Purchase orders out | Built: **Send to HubSpot** creates one deal per purchase order. Needs the one-time connection in section 12 | Run `node scripts/setup-hubspot.js` once with a HubSpot super admin. |
 | Distributor sell-through | Not used | `distributor_sales.csv` from distributors would sharpen forecasts; not in the brief's export yet. |
 | Notifications | Raghav opens the site | Email or WhatsApp message when a run is ready or a kill-criteria warning appears (needs a sending service). |
 | Business results | Monthly stockout and write-off figures typed or uploaded on **Performance** | A monthly finance export in the same CSV format. |
@@ -214,43 +214,59 @@ review, draft POs out. These links are still manual or missing:
 | Rules to confirm | Defaults in `rules.yaml` | Raghav confirms the list in section 6 (also shown on the **Rules** page). |
 | Gemini limits | Free tier is enough for 15–50 SKUs | At ~400 SKUs a run makes many more calls; expect slower runs or a paid Gemini key. |
 
-## 12. Connecting Zoho Inventory
+## 12. Connecting HubSpot
 
-**Send to Zoho** (Purchase orders page) creates the run's purchase orders in Zoho Inventory
-as **drafts**. Procurement checks and issues them in Zoho; nothing goes to a distributor
-from this app. The CSV download stays as a fallback.
+**Send to HubSpot** (Purchase orders page) creates each purchase order of a run in HubSpot as
+a **deal**:
 
-**One-time connection** (about 15 minutes, with someone who is a Zoho Inventory admin).
-Open a terminal in this folder and run:
+| Planner | HubSpot |
+|---|---|
+| Purchase order (one per distributor) | A deal named, for example, "DPO-2-001 · NutriFlow Distributors", in the pipeline and stage chosen at setup |
+| Distributor | The company the deal is linked to |
+| Each SKU and quantity | A line item on the deal, linked to the product with that SKU |
+| Planner PO number | The deal property "Freshroots PO number" (created by the app) |
+
+Procurement then takes the deal forward in HubSpot. Nothing goes to a distributor from this
+app. The CSV download stays as a fallback.
+
+**Before connecting,** make sure HubSpot has:
+- each distributor as a **Company**, named as in `distributor_master.csv`;
+- each SKU as a **Product** whose **SKU** field is the planner's code (SKU001, ...). If the
+  product has a **Unit cost**, that is used as the line item price; otherwise HubSpot uses the
+  product's price.
+
+**One-time connection** (about 10 minutes, with a HubSpot super admin). In HubSpot create a
+*private app* (Settings > Integrations > Private Apps; in some accounts Development > Legacy
+apps) with these permissions: `crm.objects.companies.read`, `crm.objects.deals.read`,
+`crm.objects.deals.write`, `crm.objects.line_items.read`, `crm.objects.line_items.write`,
+`crm.objects.products.read`, `crm.schemas.deals.read`, `crm.schemas.deals.write`. Then open
+a terminal in this folder and run:
 
 ```
-node scripts/setup-zoho.js
+node scripts/setup-hubspot.js
 ```
 
-It explains each step: create a *Self Client* in the Zoho API Console (api-console.zoho.in
-for Indian Zoho accounts), copy its Client ID and Client Secret, and generate a one-time code
-with the scopes it shows. It then turns the code into a lasting connection, lets you pick the
-Zoho organisation, saves the settings in `.env` (this computer) and, if you agree, in Vercel,
-and redeploys the online version. The secrets are never shown or uploaded to GitHub.
+Paste the app's access token when asked (it shows as `****`). The script checks it, lets you
+choose the deal pipeline and the stage new purchase orders start in, saves the settings in
+`.env` (this computer) and, if you agree, in Vercel, and redeploys the online version. The
+token is never shown or uploaded to GitHub.
 
-**How records are matched.** Each distributor goes to the Zoho vendor with the same name as in
-`distributor_master.csv` (or the same name as its ID). Each SKU goes to the Zoho item whose
-SKU field is the same code. When names or codes differ, write them under `zoho:` in
-`settings.yaml`:
+**How records are matched.** When names or codes in HubSpot differ, write them under
+`hubspot:` in `settings.yaml`; a company can also be given by its HubSpot record ID:
 
 ```yaml
-zoho:
-  vendors:
+hubspot:
+  companies:
     DIST001: "NutriFlow Distributors Pvt Ltd"
-  items:
+    DIST002: 18273645012
+  products:
     SKU001: "FR-MANGO-200"
 ```
 
 If anything cannot be matched, **nothing is sent** and the page lists what to fix.
 
-**Never twice.** Each order carries its planner number (for example DPO-2-001) as the Zoho
-*reference number*. An order already sent is shown as "In Zoho · PO-00012" and is not sent
-again; if a send was interrupted, clicking again sends only the rest, and an order Zoho
-already has is linked instead of duplicated. Prices come from each item's purchase rate in Zoho.
+**Never twice.** An order already sent shows "In HubSpot · deal ..." (a link to the deal) and is
+not sent again. If a send was interrupted, clicking again sends only the rest, and a deal
+HubSpot already has for that PO number is linked instead of duplicated.
 
-**To disconnect,** remove the ZOHO_ settings from `.env` and from Vercel, and redeploy.
+**To disconnect,** remove the HUBSPOT_ settings from `.env` and from Vercel, and redeploy.
