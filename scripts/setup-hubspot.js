@@ -14,11 +14,13 @@ async function describe(hs) {
   return { account, pipelines, companies: await total('companies'), products: await total('products') };
 }
 
+// Pressing Enter picks the item whose name mentions "purchase order", else the first.
 async function choose(label, items, show) {
   if (items.length === 1) return items[0];
-  items.forEach((x, i) => console.log(`  ${i + 1}. ${show(x)}`));
-  const pick = Number(await ask(`${label} [1-${items.length}, Enter for 1]: `) || 1);
-  return items[pick - 1] || items[0];
+  const suggested = Math.max(0, items.findIndex(x => /purchase order/i.test(show(x)))) + 1;
+  items.forEach((x, i) => console.log(`  ${i + 1}. ${show(x)}${i + 1 === suggested ? '   <- suggested' : ''}`));
+  const pick = Number(await ask(`${label} [1-${items.length}, Enter for ${suggested}]: `) || suggested);
+  return items[pick - 1] || items[suggested - 1];
 }
 
 async function main() {
