@@ -192,6 +192,14 @@ that is not uploaded anywhere.
 npx vercel deploy --prod
 ```
 
+**Demo access.** For a demo account, the sign-in page can show the password in a
+"Demo access" box (with a button that fills it in), so a visitor such as a reviewer can get in
+without asking. It is switched on by the Vercel setting `DEMO_SHOW_PASSWORD=1`. While it is on,
+**anyone with the link can sign in**, including pressing Send to HubSpot and starting runs. To
+switch it off, remove `DEMO_SHOW_PASSWORD` in Vercel (Project > Settings > Environment
+Variables) and deploy again; the box then disappears. Before real use, switch it off and choose
+a new password with `node scripts/setup-vercel-secrets.js`.
+
 **Vercel plan.** Vercel's free (Hobby) plan is for personal, non-commercial use. Ongoing
 company use is meant for the paid Pro plan. The function limit (5 minutes per request) is
 the same on both, and the app is built to work within it.

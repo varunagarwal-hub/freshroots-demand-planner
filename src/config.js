@@ -66,6 +66,8 @@ function loadConfig(overrides = {}) {
     // On Vercel: no local files can be written, the schedule is a Vercel Cron job, and a login is required.
     cloud: !!process.env.VERCEL,
     appPassword: (process.env.APP_PASSWORD || '').trim(),
+    // Demo only: show the password on the sign-in page (DEMO_SHOW_PASSWORD=1), so visitors can get in.
+    demoShowPassword: /^(1|true|yes)$/i.test(String(process.env.DEMO_SHOW_PASSWORD || '').trim()),
     cronSecret: (process.env.CRON_SECRET || '').trim(),
     hubspot: hubspotConfig(process.env),
   };

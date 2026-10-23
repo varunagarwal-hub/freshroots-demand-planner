@@ -94,6 +94,25 @@ test('online, every page needs the shared password', async () => {
   } finally { await srv.close(); }
 });
 
+test('demo accounts can show the password on the sign-in page; otherwise it is never sent', async () => {
+  const ctx = cloudSetup(await h.setup());
+  const srv = await h.startServer(ctx);
+  try {
+    assert.equal((await srv.call('GET', '/api/auth')).data.demo_password, undefined);
+    const html = await (await fetch(srv.base + '/login.html')).text();
+    assert.ok(!html.includes('correct horse'), 'the password is never written into the page itself');
+    assert.match(html, /id="demo" hidden/);
+  } finally { await srv.close(); }
+
+  ctx.cfg.demoShowPassword = true;
+  const demo = await h.startServer(ctx);
+  try {
+    const auth = (await demo.call('GET', '/api/auth')).data;
+    assert.equal(auth.demo_password, 'correct horse');
+    assert.equal((await demo.call('POST', '/api/login', { password: auth.demo_password })).status, 200);
+  } finally { await demo.close(); }
+});
+
 test('online, without APP_PASSWORD set, nothing is open', async () => {
   const ctx = cloudSetup(await h.setup());
   ctx.cfg.appPassword = '';

@@ -122,6 +122,8 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
     required: passwordRequired(),
     configured: !!cfg.appPassword,
     signed_in: !passwordRequired() || (!!cfg.appPassword && tokenOk(cfg.appPassword, readCookie(req, COOKIE))),
+    // Demo accounts only: the sign-in page offers the password to visitors.
+    ...(cfg.demoShowPassword && cfg.appPassword ? { demo_password: cfg.appPassword } : {}),
   }));
   app.post('/api/login', (req, res) => {
     if (!cfg.appPassword) return res.status(503).json({ error: 'The app password has not been set up yet. Ask the person who set up the app to add APP_PASSWORD in Vercel.' });

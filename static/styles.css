@@ -685,3 +685,18 @@ table.grid tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 .st a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Demo access box on the sign-in page (only when DEMO_SHOW_PASSWORD is on) */
+.demo-box { margin-top: 22px; border: 1px dashed var(--line); border-radius: 14px; background: var(--surface-2); }
+.demo-box.open { border-style: solid; }
+.demo-toggle { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 12px; align-items: center; padding: 14px 16px; cursor: pointer; border-radius: 14px; }
+.demo-toggle:focus-visible { outline: 2px solid var(--forest-600); outline-offset: 2px; }
+.demo-toggle .di { width: 30px; height: 30px; border-radius: 9px; background: var(--forest-900); color: var(--sprout); display: grid; place-items: center; flex: none; }
+.demo-toggle b { display: block; font-size: 14px; font-weight: 600; }
+.demo-toggle .grow span { display: block; font-size: 12.5px; color: var(--muted); }
+.demo-toggle .chev { font-size: 20px; color: var(--muted); transition: transform .2s; }
+.demo-box.open .chev { transform: rotate(90deg); }
+.demo-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.demo-pw { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 8px 8px 12px; }
+.demo-pw code { font-family: var(--mono); font-size: 14px; word-break: break-all; }
+.auth-card .demo-body .btn { width: 100%; }
+.auth-card .demo-pw .btn { width: auto; height: 32px; }

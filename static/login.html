@@ -61,6 +61,18 @@
           </div>
           <button class="btn btn-primary" type="submit" id="submit">Sign in</button>
         </form>
+        <section class="demo-box" id="demo" hidden aria-labelledby="demo-title">
+          <button class="demo-toggle" type="button" id="demo-toggle" aria-expanded="false" aria-controls="demo-body">
+            <span class="di"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <span class="grow"><b id="demo-title">Demo access</b><span>Reviewing this project? See the demo password</span></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>
+          <div class="demo-body" id="demo-body" hidden>
+            <div class="demo-pw"><code id="demo-pw"></code><button class="btn btn-sm" type="button" id="demo-copy">Copy</button></div>
+            <button class="btn btn-sprout" type="button" id="demo-use">Use this password and sign in</button>
+            <p class="muted small">This is a demo account. The password is shown here on purpose.</p>
+          </div>
+        </section>
         <p class="muted small" style="margin-top:20px">Forgotten the password? Ask the person who set up the app; it is kept in the Vercel project settings.</p>
       </div>
     </main>
@@ -82,6 +94,28 @@
         gsap.fromTo('.reveal .lede, .auth-points li, .auth-card', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.04, delay: 0.1, ease: 'power2.out', clearProps: 'transform,opacity' });
       }
       const pw = document.getElementById('password');
+      // Demo accounts: a box that shows the password and can fill it in.
+      function setUpDemo(password) {
+        const box = document.getElementById('demo');
+        const body = document.getElementById('demo-body');
+        const toggle = document.getElementById('demo-toggle');
+        document.getElementById('demo-pw').textContent = password;
+        box.hidden = false;
+        toggle.addEventListener('click', () => {
+          const open = body.hidden;
+          body.hidden = !open;
+          toggle.setAttribute('aria-expanded', String(open));
+          box.classList.toggle('open', open);
+          if (open && window.gsap && !reduce) gsap.fromTo(body, { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out', clearProps: 'transform,opacity' });
+        });
+        document.getElementById('demo-copy').addEventListener('click', async (e) => {
+          try { await navigator.clipboard.writeText(password); e.currentTarget.textContent = 'Copied'; } catch { e.currentTarget.textContent = 'Select and copy'; }
+        });
+        document.getElementById('demo-use').addEventListener('click', () => {
+          pw.value = password;
+          document.getElementById('login-form').requestSubmit();
+        });
+      }
       document.getElementById('toggle-pw').addEventListener('click', (e) => {
         const btn = e.currentTarget; const showing = pw.type === 'text';
         pw.type = showing ? 'password' : 'text';
@@ -93,6 +127,7 @@
         const a = await fetch('/api/auth').then(r => r.json());
         if (a.signed_in) { location.replace('/'); return; }
         if (!a.configured) show('The app password has not been set up yet. Ask the person who set up the app to add APP_PASSWORD in Vercel.');
+        if (a.demo_password) setUpDemo(a.demo_password);
       } catch { show('The app could not be reached. Check your internet connection and try again.'); }
       document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
