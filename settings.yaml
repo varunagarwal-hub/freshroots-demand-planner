@@ -57,3 +57,16 @@ kill_criteria:
     above: 7
     runs_in_a_row: 2
     message: "Decisions are being made on data older than a week."
+
+# Zoho Inventory (used by "Send to Zoho" on the Purchase orders page).
+# The connection itself is secret and set up once with: node scripts/setup-zoho.js
+zoho:
+  # Each distributor is matched to the Zoho vendor with the same name as in
+  # distributor_master.csv (or the same name as its ID). If the names differ, write
+  # the Zoho vendor name here, for example:
+  #   DIST001: "NutriFlow Distributors Pvt Ltd"
+  vendors: {}
+  # Each SKU is matched to the Zoho item with the same SKU. If Zoho uses other codes,
+  # write them here, for example:
+  #   SKU001: "FR-MANGO-200"
+  items: {}

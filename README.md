@@ -50,7 +50,7 @@ saves every answer so the same data is never sent twice.
 |---|---|
 | **Review** | The main page. A run brief at the top (what needs ordering, pausing or deciding, and how much is reviewed), a cleaning summary, then every SKU with its numbers, a 12-week trend line, flags and the recommended action. Click a row for full details, Gemini's reason next to the rule checker's, and the alternatives. Approve, change the quantity, or reject. |
 | **Exceptions** | Items the system will not decide on its own (new launches, conflicting flags, sudden swings, unusual distributors, data problems, Gemini disagreeing with the rules). Each card says why you are needed. Pick an option and write a note. |
-| **Purchase orders** | When every exception is decided, click **Create purchase orders**. Only approved lines are included, grouped by distributor. Download the CSV and send it to procurement for import into Zoho. Decisions for that run are then locked. |
+| **Purchase orders** | When every exception is decided, click **Create purchase orders**. Only approved lines are included, grouped by distributor. Then click **Send to Zoho** to create them in Zoho Inventory as drafts (once Zoho is connected, see section 12), or download the CSV and import it in Zoho by hand. Decisions for that run are then locked. |
 | **Runs & data** | Upload the SAP export files (drag and drop), and see every past run with its full cleaning log. |
 | **Performance** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
 | **Rules** | The current rules in plain words, the "to confirm with Raghav" list, and an editor for `rules.yaml`. |
@@ -204,7 +204,7 @@ review, draft POs out. These links are still manual or missing:
 | Part | Today | To make it automatic |
 |---|---|---|
 | SAP export in | Someone uploads the 5 CSV files on **Runs & data** (or puts them in `data/sap_export/` on the computer version) | A scheduled SAP job that drops the files where the app can fetch them (shared drive, SFTP or email-to-storage). Needs SAP / IT access. |
-| Zoho Inventory out | Procurement imports the downloaded CSV by hand | Zoho Inventory API connection (needs a Zoho API client and an owner on the Zoho side). The CSV can stay as a fallback. |
+| Zoho Inventory out | Built: **Send to Zoho** creates draft POs in Zoho Inventory. Needs the one-time connection in section 12 | Run `node scripts/setup-zoho.js` once with a Zoho admin. |
 | Distributor sell-through | Not used | `distributor_sales.csv` from distributors would sharpen forecasts; not in the brief's export yet. |
 | Notifications | Raghav opens the site | Email or WhatsApp message when a run is ready or a kill-criteria warning appears (needs a sending service). |
 | Business results | Monthly stockout and write-off figures typed or uploaded on **Performance** | A monthly finance export in the same CSV format. |
@@ -213,3 +213,44 @@ review, draft POs out. These links are still manual or missing:
 | Backups | Neon keeps a short restore window on the free plan | Turn on a longer history or a weekly database export. |
 | Rules to confirm | Defaults in `rules.yaml` | Raghav confirms the list in section 6 (also shown on the **Rules** page). |
 | Gemini limits | Free tier is enough for 15–50 SKUs | At ~400 SKUs a run makes many more calls; expect slower runs or a paid Gemini key. |
+
+## 12. Connecting Zoho Inventory
+
+**Send to Zoho** (Purchase orders page) creates the run's purchase orders in Zoho Inventory
+as **drafts**. Procurement checks and issues them in Zoho; nothing goes to a distributor
+from this app. The CSV download stays as a fallback.
+
+**One-time connection** (about 15 minutes, with someone who is a Zoho Inventory admin).
+Open a terminal in this folder and run:
+
+```
+node scripts/setup-zoho.js
+```
+
+It explains each step: create a *Self Client* in the Zoho API Console (api-console.zoho.in
+for Indian Zoho accounts), copy its Client ID and Client Secret, and generate a one-time code
+with the scopes it shows. It then turns the code into a lasting connection, lets you pick the
+Zoho organisation, saves the settings in `.env` (this computer) and, if you agree, in Vercel,
+and redeploys the online version. The secrets are never shown or uploaded to GitHub.
+
+**How records are matched.** Each distributor goes to the Zoho vendor with the same name as in
+`distributor_master.csv` (or the same name as its ID). Each SKU goes to the Zoho item whose
+SKU field is the same code. When names or codes differ, write them under `zoho:` in
+`settings.yaml`:
+
+```yaml
+zoho:
+  vendors:
+    DIST001: "NutriFlow Distributors Pvt Ltd"
+  items:
+    SKU001: "FR-MANGO-200"
+```
+
+If anything cannot be matched, **nothing is sent** and the page lists what to fix.
+
+**Never twice.** Each order carries its planner number (for example DPO-2-001) as the Zoho
+*reference number*. An order already sent is shown as "In Zoho · PO-00012" and is not sent
+again; if a send was interrupted, clicking again sends only the rest, and an order Zoho
+already has is linked instead of duplicated. Prices come from each item's purchase rate in Zoho.
+
+**To disconnect,** remove the ZOHO_ settings from `.env` and from Vercel, and redeploy.

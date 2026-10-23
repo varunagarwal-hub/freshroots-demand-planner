@@ -89,7 +89,8 @@ CREATE TABLE IF NOT EXISTS draft_pos (
   po_number TEXT, party_id TEXT, party_name TEXT, po_date TEXT,
   sku_id TEXT, item_name TEXT, quantity {{REAL}}, unit TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
-  file_name TEXT, created_at TEXT
+  file_name TEXT, created_at TEXT,
+  zoho_po_id TEXT, zoho_po_number TEXT, zoho_sent_at TEXT  -- set when sent to Zoho Inventory
 );
 CREATE TABLE IF NOT EXISTS review_sessions (
   id {{ID}},
@@ -132,6 +133,9 @@ CREATE INDEX IF NOT EXISTS idx_met_run ON sku_metrics(run_id);
 const UPGRADES = [
   ['runs', 'progress', 'TEXT'],
   ['runs', 'lease_until', 'TEXT'],
+  ['draft_pos', 'zoho_po_id', 'TEXT'],
+  ['draft_pos', 'zoho_po_number', 'TEXT'],
+  ['draft_pos', 'zoho_sent_at', 'TEXT'],
 ];
 
 // SQLite accepts only numbers, strings and null; turn everything else into something it accepts.

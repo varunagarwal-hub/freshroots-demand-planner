@@ -937,22 +937,25 @@
     for (const p of pos) { if (!byPo.has(p.po_number)) byPo.set(p.po_number, []); byPo.get(p.po_number).push(p); }
     const blocked = g.open_exceptions > 0 || g.approved_lines === 0;
     const step = (state, n, t, d, last) => `<div class="step ${state}"><span class="n">${state === 'done' ? icon('check') : n}</span><div><div class="t">${t}</div><div class="d">${d}</div></div>${last ? '' : '<span class="line"></span>'}</div>`;
+    const zohoOn = !!S.app?.zoho_connected;
+    const inZoho = [...byPo.values()].filter(ls => ls[0].zoho_po_id).length;
     const groupWord = S.app?.po_group_by === 'Distributor_ID' || !S.app?.po_group_by ? 'distributor' : esc(S.app.po_group_by);
     page.innerHTML = `
-      <p class="block lede">Only approved lines become draft purchase orders, one per ${groupWord}. Procurement imports the file into Zoho Inventory; nothing is sent automatically.</p>
+      <p class="block lede">Only approved lines become draft purchase orders, one per ${groupWord}. ${zohoOn ? "<b>Send to Zoho</b> creates them in Zoho Inventory as drafts for procurement to check and issue there" : "Procurement imports the CSV file into Zoho Inventory"}. Nothing goes to a distributor from here.</p>
       <section class="block card steps">
         ${step(g.undecided_lines ? '' : 'done', 1, 'Review lines', created ? 'Locked for this run' : g.undecided_lines ? `${plural(g.undecided_lines, 'line')} undecided (not included)` : 'Every line decided')}
         ${step(g.open_exceptions ? 'block' : 'done', 2, 'Decide exceptions', g.open_exceptions ? `${g.open_exceptions} open · <a href="#/exceptions">decide them</a>` : 'Nothing open')}
-        ${step(created ? 'done' : '', 3, 'Create orders', created ? `${plural(byPo.size, 'order')} created` : `${plural(g.approved_lines, 'approved line')}`, true)}
-        <div>${created
-          ? `<a class="btn btn-primary" href="/api/runs/${S.run.id}/draft-pos.csv" download>${icon('down')}Download CSV for Zoho</a>`
+        ${step(created ? 'done' : '', 3, 'Create orders', created ? `${plural(byPo.size, 'order')} created` : `${plural(g.approved_lines, 'approved line')}`)}
+        ${step(created && inZoho === byPo.size ? 'done' : '', 4, 'Send to Zoho', !zohoOn ? 'Not connected · use the CSV' : inZoho ? `${inZoho} of ${byPo.size} in Zoho as drafts` : 'Creates drafts in Zoho Inventory', true)}
+        <div class="step-actions">${created
+          ? `${zohoOn && inZoho < byPo.size ? `<button class="btn btn-primary" type="button" data-action="send-zoho">${icon('arrow')}Send to Zoho</button>` : ''}<a class="btn ${zohoOn && inZoho < byPo.size ? '' : 'btn-primary'}" href="/api/runs/${S.run.id}/draft-pos.csv" download>${icon('down')}Download CSV</a>`
           : `<button class="btn btn-primary" type="button" data-action="create-pos" ${blocked ? 'disabled aria-disabled="true"' : ''} title="${g.open_exceptions ? 'Decide every exception first' : g.approved_lines === 0 ? 'Approve at least one line with a quantity' : ''}">${icon('doc')}Create purchase orders</button>`}</div>
       </section>
       ${[...byPo].map(([po, lines]) => {
         const units = lines.reduce((a, l) => a + l.quantity, 0);
         return `<article class="block card po">
           <header class="po-top">
-            <div><div class="po-kind"><span class="eyebrow">Purchase order</span><span class="stamp">Draft</span></div><div class="po-party">${esc(lines[0].party_name)}</div><div class="muted small mono">${esc(lines[0].party_id)}</div></div>
+            <div><div class="po-kind"><span class="eyebrow">Purchase order</span><span class="stamp">Draft</span>${lines[0].zoho_po_id ? `<span class="st green" title="Created in Zoho Inventory as a draft"><span class="marker"></span>In Zoho${lines[0].zoho_po_number ? ' · ' + esc(lines[0].zoho_po_number) : ''}</span>` : ''}</div><div class="po-party">${esc(lines[0].party_name)}</div><div class="muted small mono">${esc(lines[0].party_id)}</div></div>
             <dl class="po-meta"><dt>PO number</dt><dd>${esc(po)}</dd><dt>Date</dt><dd>${fmt.date(lines[0].po_date)}</dd><dt>Planning run</dt><dd>${S.run.id}</dd><dt>Lines</dt><dd>${lines.length}</dd></dl>
           </header>
           <div class="table-wrap"><table class="grid"><thead><tr><th>SKU</th><th>Item</th><th class="num">Quantity</th><th>Unit</th></tr></thead><tbody>
@@ -962,9 +965,24 @@
       }).join('')}
       ${!created && !pos.length ? `<div class="block card">${emptyState('doc', 'No purchase orders yet', 'When every exception is decided and you have approved the lines you want, click <b>Create purchase orders</b>.')}</div>` : ''}
       <div class="sec-head"><h2>All files</h2><p>Every draft purchase order created, across runs</p></div>
-      <section class="block card" style="margin-top:0">${all.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>Run</th><th>PO number</th><th>Party</th><th>Date</th><th class="num">Lines</th><th class="num">Units</th><th></th></tr></thead><tbody>
-        ${all.map(p => `<tr><td class="mono">${p.run_id}</td><td class="mono">${esc(p.po_number)}</td><td>${esc(p.party_name)} <span class="muted mono small">${esc(p.party_id)}</span></td><td>${fmt.date(p.po_date)}</td><td class="num">${p.lines}</td><td class="num">${fmt.int(p.units)}</td><td class="num"><a class="link-btn" href="/api/runs/${p.run_id}/draft-pos.csv" download>${icon('down')}CSV</a></td></tr>`).join('')}
+      <section class="block card" style="margin-top:0">${all.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>Run</th><th>PO number</th><th>Party</th><th>Date</th><th class="num">Lines</th><th class="num">Units</th><th>Zoho</th><th></th></tr></thead><tbody>
+        ${all.map(p => `<tr><td class="mono">${p.run_id}</td><td class="mono">${esc(p.po_number)}</td><td>${esc(p.party_name)} <span class="muted mono small">${esc(p.party_id)}</span></td><td>${fmt.date(p.po_date)}</td><td class="num">${p.lines}</td><td class="num">${fmt.int(p.units)}</td><td class="mono small">${p.zoho_po_id ? esc(p.zoho_po_number || 'Sent') : '<span class="muted">–</span>'}</td><td class="num"><a class="link-btn" href="/api/runs/${p.run_id}/draft-pos.csv" download>${icon('down')}CSV</a></td></tr>`).join('')}
       </tbody></table></div>` : emptyState('doc', 'No files yet', 'Files appear here once purchase orders are created from approved lines.')}</section>`;
+  }
+
+  async function sendToZoho() {
+    if (!confirm('Create these purchase orders in Zoho Inventory as drafts? Procurement then checks and issues them in Zoho.')) return;
+    const btn = $('[data-action="send-zoho"]');
+    if (btn) { btn.disabled = true; btn.innerHTML = `${icon('clock')}Sending…`; }
+    try {
+      const r = await post(`/api/runs/${S.run.id}/zoho`);
+      if (r.problems.length) {
+        openModal('Nothing was sent to Zoho', `<div style="padding:20px 22px"><p class="muted" style="margin-bottom:14px">Some records could not be matched in Zoho. Fix these, then click Send to Zoho again.</p><ul class="reasons">${r.problems.map(p => `<li>${icon('alert')}<span>${esc(p)}</span></li>`).join('')}</ul></div>`);
+      } else if (r.sent.length) {
+        toast(`${plural(r.sent.length, 'purchase order')} created in Zoho as drafts: ${r.sent.map(s => s.zoho_po_number || s.po_number).join(', ')}.`, 'ok');
+      } else toast('These purchase orders are already in Zoho.');
+    } catch (e) { toast(e.message, 'error'); }
+    await route(false);
   }
 
   async function createPOs() {
@@ -1410,6 +1428,7 @@
       card.outerHTML = caseHtml(e, no); Motion.fade($(`[data-exc="${e.id}"]`)); return;
     }
     if (act === 'create-pos') return createPOs();
+    if (act === 'send-zoho') return sendToZoho();
     if (t.dataset.openRun) { S.runId = Number(t.dataset.openRun); S.run = null; location.hash = '#/review'; return; }
     if (t.dataset.logRun) return showCleaningLog(Number(t.dataset.logRun));
     if (t.dataset.unupload) {
