@@ -82,3 +82,23 @@ test('broken JSON is retried once; a second broken answer falls back to the rule
   assert.equal(run.ai_status, 'rules_only');
   assert.ok(Object.values((await h.recsBySku(ctx.db, runId))).every(r => r.source === 'rules'));
 });
+
+test('Gemini answering "exception" where the checks also send the SKU to Raghav is not counted as a disagreement', async () => {
+  const folder = require('path').join(h.ROOT, 'data', 'sap_export_with_tests');
+  const base = await h.setup({ dataFolder: folder });
+  const answers = await h.recsBySku(base.db, await h.run(base));
+  const ctx = await h.setup({ dataFolder: folder });
+  const llm = h.fakeGemini(answers, { overrides: {
+    SKU016: { action: 'EXCEPTION', quantity: 0, exception: { is_exception: true, type: 'NEW_LAUNCH' } }, // new launch: the checks agree
+    SKU017: { action: 'EXCEPTION', quantity: 0, exception: { is_exception: true, type: 'SUDDEN_SWING' } }, // sudden swing: the checks agree
+    SKU002: { action: 'EXCEPTION', quantity: 0, exception: { is_exception: true, type: 'SUDDEN_SWING' } }, // a normal SKU: a real disagreement
+  } });
+  const runId = await h.run(ctx, llm);
+  const byExc = Object.fromEntries((await h.exceptions(ctx.db, runId)).map(e => [e.sku_id, e]));
+  assert.deepEqual(byExc.SKU016.types, ['NEW_LAUNCH']);
+  assert.deepEqual(byExc.SKU017.types, ['SUDDEN_SWING']);
+  assert.ok(byExc.SKU002.types.includes('LLM_RULE_MISMATCH'));
+  assert.deepEqual(byExc.SKU018.types, ['UNUSUAL_DISTRIBUTOR']);
+  assert.deepEqual(byExc.SKU020.types, ['CONFLICTING_FLAGS']);
+  assert.equal((await h.recsBySku(ctx.db, runId)).SKU019.action, 'PAUSE', 'perishable over 4 weeks of stock is paused');
+});

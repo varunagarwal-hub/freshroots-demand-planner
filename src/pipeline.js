@@ -197,8 +197,10 @@ async function executeRun({ cfg, db, llm, runId, deadline = Infinity }) {
         const gFlags = sortFlags(g.flags);
         const differs = [];
         if (!sameFlags(gFlags, r.flags)) differs.push(`flags (Gemini: ${gFlags.join(', ') || 'none'}; rules: ${r.flags.join(', ') || 'none'})`);
-        if (g.action !== r.action) differs.push(`action (Gemini: ${g.action}; rules: ${r.action})`);
-        if (Math.round(g.quantity) !== r.quantity) differs.push(`quantity (Gemini: ${Math.round(g.quantity)}; rules: ${r.quantity})`);
+        // Gemini answering "exception" for an SKU the checks already send to Raghav agrees with the outcome.
+        const agreedException = g.action === 'EXCEPTION' && types.length > 0;
+        if (!agreedException && g.action !== r.action) differs.push(`action (Gemini: ${g.action}; rules: ${r.action})`);
+        if (!agreedException && Math.round(g.quantity) !== r.quantity) differs.push(`quantity (Gemini: ${Math.round(g.quantity)}; rules: ${r.quantity})`);
         if (differs.length) add('LLM_RULE_MISMATCH', `Gemini and the rule checker disagree on ${differs.join(', ')}.`);
         if (g.exception?.is_exception && ai.EXC_TYPES.includes(g.exception.type) && !types.includes(g.exception.type)) {
           add(g.exception.type, `Gemini flagged this as ${g.exception.type.replace(/_/g, ' ').toLowerCase()}: ${g.reason}`);

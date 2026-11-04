@@ -250,9 +250,10 @@
     const chips = [];
     if (run) {
       if (run.data_as_of) {
-        const age = Math.round((new Date(a.today + 'T00:00:00') - new Date(run.data_as_of + 'T00:00:00')) / 86400000);
+        // Age of the stock figures on the day of this run (an older run is judged as it was then).
+        const age = Math.round((new Date(run.run_date + 'T00:00:00') - new Date(run.data_as_of + 'T00:00:00')) / 86400000);
         const fresh = age <= a.inventory_max_age_days;
-        chips.push(`<span class="chip ${fresh ? 'ok' : 'warn'}" title="Stock figures are ${age} day(s) old today. Limit: ${a.inventory_max_age_days} days.">${icon(fresh ? 'check' : 'clock')}<span>Data as of</span><b>${fmt.date(run.data_as_of)}</b><span>· ${fresh ? 'current' : 'out of date'}, ${plural(age, 'day')}</span></span>`);
+        chips.push(`<span class="chip ${fresh ? 'ok' : 'warn'}" title="Stock figures were ${age} day(s) old on the run date (${fmt.date(run.run_date)}). Limit: ${a.inventory_max_age_days} days.">${icon(fresh ? 'check' : 'clock')}<span>Data as of</span><b>${fmt.date(run.data_as_of)}</b><span>· ${fresh ? 'current' : 'out of date'}, ${plural(age, 'day')}</span></span>`);
       }
       chips.push(`<span class="chip">${icon('calendar')}<span class="k">Sales to</span><b class="mono">${esc(run.latest_week || '–')}</b></span>`);
       if (run.festival) chips.push(`<span class="chip brand" title="Rule 4: average weekly sales are raised for the stock-cover checks.">${icon('sprout')}<span>Festival month</span><b>+${Math.round((run.festival_multiplier - 1) * 100)}% uplift</b></span>`);
@@ -508,7 +509,7 @@
     const overrides = recs.filter(r => ['edited', 'rejected', 'alternative'].includes(r.status)).length;
     const openExc = S.excs.filter(e => e.status === 'open').length;
     return `<section class="block kpis" id="kpis">
-      ${kpi({ label: 'SKUs reviewed', value: decided.length, of: recs.length, bar: recs.length ? decided.length / recs.length : 0, iconName: 'review' })}
+      ${kpi({ label: 'SKUs reviewed', value: decided.length, of: recs.length, bar: recs.length ? decided.length / recs.length : 0, iconName: 'review', note: S.excs.length ? `Plus ${plural(S.excs.length, 'exception')}, decided separately` : 'Every SKU is in this table' })}
       ${kpi({ label: 'Approved unchanged', value: approved, iconName: 'check', tone: 'green', note: decided.length ? `${Math.round((approved / decided.length) * 100)}% of decisions` : 'No decisions yet' })}
       ${kpi({ label: 'Overrides', value: overrides, iconName: 'sliders', tone: 'blue', note: 'Quantity changed, rejected or alternative' })}
       ${kpi({ label: 'Open exceptions', value: openExc, iconName: 'flag', tone: 'violet', note: openExc ? '<a href="#/exceptions">Decide before purchase orders</a>' : 'None waiting' })}
