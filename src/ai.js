@@ -13,8 +13,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Real client. generateJson(prompt) returns the raw text Gemini sends back.
 class GeminiClient {
-  constructor({ apiKey, model, secondsBetweenCalls = 4, rateLimitRetries = 3, maxWaitSeconds = 90 }) {
+  constructor({ apiKey, model, secondsBetweenCalls = 4, rateLimitRetries = 3, maxWaitSeconds = 90, settingsPlace = 'the .env file' }) {
     this.apiKey = apiKey;
+    this.settingsPlace = settingsPlace; // where GEMINI_API_KEY and GEMINI_MODEL are set, for error messages
     this.model = model;
     this.gapMs = secondsBetweenCalls * 1000;
     this.retries = rateLimitRetries;
@@ -54,11 +55,13 @@ class GeminiClient {
           continue;
         }
         if (status === 400 || status === 401 || status === 403 || /API key/i.test(msg)) {
-          throw new AiUnavailableError('Gemini rejected the API key or the request. Check GEMINI_API_KEY and GEMINI_MODEL in the .env file.');
+          // Google sometimes rejects a request once and accepts the next one; try once more first.
+          if (attempt < 1) { await sleep(5000); continue; }
+          throw new AiUnavailableError(`Gemini rejected the API key or the request twice. Check GEMINI_API_KEY and GEMINI_MODEL in ${this.settingsPlace}.`);
         }
         if (status === 404) {
           const google = (/"message":"([^"]+)"/.exec(msg) || [])[1] || '';
-          throw new AiUnavailableError(`Gemini model "${this.model}" is not available${google ? ` (Google says: ${google.split('. ')[0]})` : ''}. Change GEMINI_MODEL in the .env file, e.g. to gemini-flash-latest.`);
+          throw new AiUnavailableError(`Gemini model "${this.model}" is not available${google ? ` (Google says: ${google.split('. ')[0]})` : ''}. Change GEMINI_MODEL in ${this.settingsPlace}, e.g. to gemini-flash-latest.`);
         }
         if (attempt < 1) { await sleep(5000); continue; } // one retry for server/network errors
         throw new AiUnavailableError('Gemini could not be reached: ' + msg.slice(0, 200));
@@ -75,6 +78,7 @@ function makeClient(cfg) {
     model: cfg.geminiModel,
     secondsBetweenCalls: ai.seconds_between_calls ?? 4,
     rateLimitRetries: ai.rate_limit_retries ?? 3,
+    settingsPlace: cfg.cloud ? 'Vercel (Project > Settings > Environment Variables)' : 'the .env file',
   });
 }
 

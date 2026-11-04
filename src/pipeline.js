@@ -6,7 +6,7 @@ const { checkSku, sameFlags, sortFlags } = require('./rules');
 const { loadRules } = require('./config');
 const ai = require('./ai');
 const { nowIso } = require('./db');
-const { todayStr, mean, weekMonday } = require('./util');
+const { todayStr, mean, weekMonday, parseDate, daysBetween, fmtDate } = require('./util');
 
 const EXCEPTION_PRIORITY = ['DATA_ISSUE', 'LLM_RULE_MISMATCH', 'CONFLICTING_FLAGS', 'UNUSUAL_DISTRIBUTOR', 'SUDDEN_SWING', 'NEW_LAUNCH'];
 
@@ -150,9 +150,30 @@ async function executeRun({ cfg, db, llm, runId, deadline = Infinity }) {
 
   // 7. Exceptions
   const distBehaviour = unusualDistributors(clean.distributorSales, rules.exceptions?.distributor_swing_threshold ?? 0.5);
+  // Run-wide data checks: when the whole stock file is old, or sales stopped arriving, Raghav
+  // makes one decision for the run instead of one exception per SKU.
+  const dataChecks = [];
+  const runDay = parseDate(runDate);
+  const staleSkus = new Set(clean.issues.filter(i => i.type === 'STALE_INVENTORY' && i.known).map(i => i.sku_id));
+  const wholeStockStale = staleSkus.size > 0 && numbers.metrics.every(m => staleSkus.has(m.sku_id));
+  if (wholeStockStale) {
+    const oldest = [...clean.inventory.values()].map(v => v.asOf).filter(Boolean).sort()[0];
+    const maxAge = s.data?.inventory_max_age_days ?? 7;
+    dataChecks.push({ type: 'STALE_STOCK', text: oldest
+      ? `The stock file is dated ${oldest}, ${daysBetween(parseDate(oldest), runDay)} days before this run (the limit is ${maxAge}). Weeks of cover may be wrong for every SKU.`
+      : 'The stock dates in the inventory file cannot be read, so weeks of cover may be wrong for every SKU.' });
+  }
+  const salesMaxAge = s.data?.sales_max_age_days ?? 10;
+  if (clean.anchorWeek && runDay) {
+    const weekEnd = new Date(weekMonday(clean.anchorWeek).getTime() + 6 * 86400000);
+    const gap = daysBetween(weekEnd, runDay);
+    if (gap > salesMaxAge) dataChecks.push({ type: 'STALE_SALES', text: `The latest sales week is ${clean.anchorWeek}, which ended on ${fmtDate(weekEnd)}, ${gap} days before this run (the limit is ${salesMaxAge}). Recent demand changes are not in these numbers.` });
+  }
+
   const issuesBySku = new Map();
   const orphanIssues = [];
   for (const iss of clean.issues) {
+    if (wholeStockStale && iss.type === 'STALE_INVENTORY') continue; // covered by the run-wide check
     if (iss.known) { if (!issuesBySku.has(iss.sku_id)) issuesBySku.set(iss.sku_id, []); issuesBySku.get(iss.sku_id).push(iss.text); } else orphanIssues.push(iss);
   }
   const activeStatuses = (rules.exceptions?.active_distributor_statuses || ['Active']).map(x => String(x).toUpperCase());
@@ -241,9 +262,9 @@ async function executeRun({ cfg, db, llm, runId, deadline = Infinity }) {
     }
 
     await t.run(`UPDATE runs SET status = 'ready', progress = NULL, lease_until = NULL, finished_at = ?, ai_status = ?, ai_note = ?, festival = ?, festival_multiplier = ?,
-            data_as_of = ?, latest_week = ?, sku_count = ?, rules_snapshot = ?, cleaning_summary = ? WHERE id = ?`,
+            data_as_of = ?, latest_week = ?, sku_count = ?, rules_snapshot = ?, cleaning_summary = ?, data_checks = ? WHERE id = ?`,
     nowIso(), aiStatus, aiNote || null, numbers.festival ? 1 : 0, numbers.uplift, dataAsOf, clean.anchorWeek,
-    numbers.metrics.length, rulesText, cleaningSummary, runId);
+    numbers.metrics.length, rulesText, { ...cleaningSummary, sent_to_raghav: cleaningSummary.sent_to_raghav - (wholeStockStale ? staleSkus.size : 0) }, dataChecks.length ? dataChecks : null, runId);
   });
   return { done: true };
 }

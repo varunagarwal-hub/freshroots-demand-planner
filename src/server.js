@@ -6,7 +6,7 @@ const util = require('util');
 const crypto = require('crypto');
 const express = require('express');
 const YAML = require('yaml');
-const { loadConfig, validateRules, readYaml, rulesText } = require('./config');
+const { loadConfig, loadRules, validateRules, readYaml, rulesText } = require('./config');
 const { openDb, nowIso } = require('./db');
 const { createRun, stepRun } = require('./pipeline');
 const { makeClient } = require('./ai');
@@ -213,7 +213,12 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
     res.status(401).json({ error: 'Please sign in.', login: true });
   });
 
-  const runRow = r => r && ({ ...r, cleaning_summary: j(r.cleaning_summary), rules_snapshot: undefined, lease_until: undefined });
+  const runRow = r => r && ({ ...r, cleaning_summary: j(r.cleaning_summary), data_checks: j(r.data_checks), data_ack: j(r.data_ack), rules_snapshot: undefined, lease_until: undefined });
+  const distributors = async (c) => {
+    let active = ['Active'];
+    try { active = (await loadRules(c, db)).rules.exceptions?.active_distributor_statuses || active; } catch { /* keep the default */ }
+    return review.distributorList(db, c, active.map(x => String(x).toUpperCase()));
+  };
 
   async function runCounts(runId) {
     const c = await db.get(`SELECT COUNT(*) AS skus,
@@ -278,7 +283,8 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
     if (!r) throw new review.UserError('Run not found.', 404);
     let rules = null;
     try { rules = r.rules_snapshot ? YAML.parse(r.rules_snapshot) : null; } catch { /* old or broken snapshot */ }
-    return { ...runRow(r), rules, counts: await runCounts(r.id), gate: await review.gateStatus(db, r.id) };
+    const prev = await db.get("SELECT id, run_date FROM runs WHERE id < ? AND status IN ('ready','po_created') ORDER BY id DESC LIMIT 1", r.id);
+    return { ...runRow(r), rules, counts: await runCounts(r.id), gate: await review.gateStatus(db, r.id), previous_run: prev || null };
   }));
 
   app.get('/api/runs/:id/recommendations', wrap(async (req) => {
@@ -308,9 +314,15 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
   app.post('/api/recommendations/:id/decision', wrap((req) => review.decideRecommendation(db, Number(req.params.id), req.body)));
   app.post('/api/runs/:id/approve-all', wrap(async (req) => ({ approved: await review.approveAll(db, Number(req.params.id)) })));
   app.post('/api/exceptions/:id/decision', wrap(async (req) => {
-    const e = await review.decideException(db, Number(req.params.id), req.body);
+    const e = await review.decideException(db, Number(req.params.id), req.body, { distributors: await distributors(freshConfig(cfg)) });
     return { ...e, types: j(e.types), details: j(e.details) };
   }));
+
+  // One decision for many: the rule checker's answer on every open exception that has one.
+  app.post('/api/runs/:id/exceptions/accept-rules', wrap((req) => review.acceptRuleAnswers(db, Number(req.params.id), req.body?.note)));
+  // One decision on the run-wide data warnings (old stock file, sales stopped arriving).
+  app.post('/api/runs/:id/data-checks/accept', wrap((req) => review.acceptDataChecks(db, Number(req.params.id), req.body?.note)));
+  app.get('/api/distributors', wrap(() => distributors(freshConfig(cfg))));
 
   // ---- Review time ----
   app.post('/api/runs/:id/review/start', wrap(async (req) => ({ session_id: await review.startReview(db, Number(req.params.id)) })));

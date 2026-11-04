@@ -208,6 +208,7 @@
     app: null, runId: null, run: null, runs: [], recs: [], excs: [],
     filter: 'all', search: '', sort: { key: 'priority', dir: 1 }, sel: -1,
     panelRecId: null, sessions: {}, charts: [], panelChart: null, page: 'review',
+    prevRecs: null, distributors: null,
   };
   const isLatestRun = () => S.app?.latest_run && S.run && S.app.latest_run.id === S.run.id;
   const runLocked = () => !S.run || S.run.status !== 'ready';
@@ -221,6 +222,11 @@
     if (!S.runId) { S.run = null; S.recs = []; S.excs = []; return; }
     const [run, recs, excs] = await Promise.all([get(`/api/runs/${S.runId}`), get(`/api/runs/${S.runId}/recommendations`), get(`/api/runs/${S.runId}/exceptions`)]);
     S.run = run; S.recs = recs; S.excs = excs;
+    // The previous run's answers, for "what changed since the last run".
+    S.prevRecs = null;
+    if (run.previous_run) {
+      try { S.prevRecs = new Map((await get(`/api/runs/${run.previous_run.id}/recommendations`)).map(r => [r.sku_id, r])); } catch { /* not critical */ }
+    }
   }
   async function loadRunList() {
     try { S.runs = (await get('/api/runs')).filter(r => r.status === 'ready' || r.status === 'po_created'); } catch { S.runs = []; }
@@ -378,11 +384,14 @@
     let cls = '';
     if (lim) cls = c < lim.min ? 'low' : c > lim.max ? 'high' : '';
     if (!lim) return `<span class="mono">${fmt.dec1(c)}</span>`;
+    // Inside the range but within 15% of either limit: worth a look.
+    const near = !cls && (c < lim.min * 1.15 || c > lim.max * 0.85);
     const scale = lim.max * 1.8;
     const pos = Math.min(c, scale) / scale * 100;
-    const label = cls === 'low' ? 'below the minimum' : cls === 'high' ? 'above the maximum' : 'within range';
-    return `<span class="gauge" title="${fmt.dec1(c)} weeks of cover, ${label} (${lim.min}–${lim.max} weeks${lim.per ? ', perishable' : ''})"><span class="v ${cls}">${fmt.dec1(c)} wk</span>
-      <span class="g"><span class="zone" style="left:${lim.min / scale * 100}%;width:${(lim.max - lim.min) / scale * 100}%"></span><span class="mark ${cls}" style="left:${pos}%"></span></span></span>`;
+    const days = c >= 999 ? '' : `≈ ${fmt.int(c * 7)} days`;
+    const label = cls === 'low' ? 'below the minimum' : cls === 'high' ? 'above the maximum' : near ? 'close to a limit' : 'within range';
+    return `<span class="gauge" title="${fmt.dec1(c)} weeks (${days || 'no sales'}) of cover, ${label} (${lim.min}–${lim.max} weeks${lim.per ? ', perishable' : ''})"><span class="v ${cls}${near ? ' near' : ''}">${fmt.dec1(c)} wk</span><span class="days">${days}</span>
+      <span class="g"><span class="zone" style="left:${lim.min / scale * 100}%;width:${(lim.max - lim.min) / scale * 100}%"></span><span class="mark ${cls}${near ? ' near' : ''}" style="left:${pos}%"></span></span></span>`;
   }
 
   function emptyState(iconName, title, text, buttonHtml = '') {
@@ -556,6 +565,51 @@
     </section>`;
   }
 
+  // Old stock file / sales that stopped arriving: one decision for the whole run.
+  function dataChecksHtml() {
+    const checks = S.run?.data_checks;
+    if (!checks || !checks.length) return '';
+    const list = `<ul class="reasons" style="margin-top:8px">${checks.map(c => `<li>${icon('clock')}<span>${esc(c.text)}</span></li>`).join('')}</ul>`;
+    if (S.run.data_ack) {
+      return `<div class="block callout ok"><span class="ci">${icon('check')}</span><div class="grow"><b>Data warnings accepted for this run.</b> “${esc(S.run.data_ack.note)}”${list}</div></div>`;
+    }
+    return `<div class="block callout warn" id="data-checks"><span class="ci">${icon('alert')}</span><div class="grow"><b>The data for this run is out of date.</b> Upload fresh files on <a href="#/runs">Runs &amp; data</a> and run again, or accept it for this run. Purchase orders stay locked until you choose.${list}</div>
+      ${runLocked() ? '' : `<button class="btn btn-sm" type="button" data-action="accept-data">Accept for this run</button>`}</div>`;
+  }
+
+  // Each SKU's answer now against the previous run's.
+  function changesSincePrevious() {
+    if (!S.prevRecs) return null;
+    const now = r => (r.is_exception ? 'EXCEPTION' : r.action);
+    const out = [];
+    for (const r of S.recs) {
+      const p = S.prevRecs.get(r.sku_id);
+      if (!p) { out.push({ r, text: 'New in this run' }); continue; }
+      const parts = [];
+      if (now(p) !== now(r)) parts.push(`${ACTION_TEXT[now(p)] || now(p)} → ${ACTION_TEXT[now(r)] || now(r)}`);
+      else if ((p.quantity || 0) !== (r.quantity || 0) && now(r) !== 'EXCEPTION') parts.push(`quantity ${fmt.int(p.quantity || 0)} → ${fmt.int(r.quantity || 0)}`);
+      const added = r.flags.filter(f => !p.flags.includes(f)).map(f => FLAG_TEXT[f] || f);
+      const removed = p.flags.filter(f => !r.flags.includes(f)).map(f => FLAG_TEXT[f] || f);
+      if (added.length) parts.push(`now ${added.join(', ').toLowerCase()}`);
+      if (removed.length) parts.push(`no longer ${removed.join(', ').toLowerCase()}`);
+      if (parts.length) out.push({ r, text: parts.join(' · ') });
+    }
+    const nowIds = new Set(S.recs.map(r => r.sku_id));
+    for (const p of S.prevRecs.values()) if (!nowIds.has(p.sku_id)) out.push({ r: p, text: 'Not in this run' });
+    return out;
+  }
+
+  function changesHtml() {
+    const prev = S.run?.previous_run;
+    const changes = changesSincePrevious();
+    if (!prev || !changes) return '';
+    if (!changes.length) return `<div class="block callout info"><span class="ci">${icon('check')}</span><div class="grow">No changes since run ${prev.id} (${fmt.dateShort(prev.run_date)}): every SKU has the same answer.</div></div>`;
+    const shown = changes.slice(0, 8);
+    return `<section class="block card"><div class="card-head"><div><h3>What changed since run ${prev.id}</h3><p>${fmt.dateLong(prev.run_date)} · ${plural(changes.length, 'SKU')} with a different answer</p></div></div>
+      <div class="card-body"><ul class="changes">${shown.map(c => `<li><span class="tile ${tileClass(c.r.sku?.Category)}">${initials(c.r.sku?.Category)}</span><span class="grow"><b>${esc(c.r.sku?.SKU_Name || c.r.sku_id)}</b> <span class="muted mono small">${esc(c.r.sku_id)}</span></span><span class="what">${esc(c.text)}</span></li>`).join('')}</ul>
+      ${changes.length > shown.length ? `<p class="muted small" style="margin-top:10px">and ${changes.length - shown.length} more, marked "changed" in the table below.</p>` : ''}</div></section>`;
+  }
+
   async function renderReview(page) {
     if (!S.run) { page.innerHTML = noRunHtml(); return; }
     ensureReviewSession();
@@ -568,8 +622,10 @@
     page.innerHTML = `
       ${locked ? `<div class="block callout info"><span class="ci">${icon('lock')}</span><div class="grow">Purchase orders have been created for this run, so its decisions are locked.</div><a class="link-btn" href="#/pos">View purchase orders ${icon('arrow')}</a></div>` : ''}
       ${S.run.ai_status === 'rules_only' ? `<div class="block callout bad"><span class="ci">${icon('alert')}</span><div class="grow"><b>AI unavailable – rules only.</b> ${esc(S.run.ai_note || '')} Recommendations come from the rule checker, which applies rules.yaml exactly.</div></div>` : ''}
+      ${dataChecksHtml()}
       ${briefHtml()}
       ${kpisHtml()}
+      ${changesHtml()}
       ${compositionHtml()}
       ${cleaningHtml()}
       ${openExc && !locked ? `<div class="block callout exc"><span class="ci">${icon('flag')}</span><div class="grow"><b>${plural(openExc, 'item')} ${openExc === 1 ? 'needs' : 'need'} your decision.</b> Exceptions are kept out of this table and are never recommended automatically.</div><a class="btn btn-sm" href="#/exceptions">Go to exceptions ${icon('arrow')}</a></div>` : ''}
@@ -599,11 +655,12 @@
   ];
 
   function recRowHtml(r, i) {
+    const sinceLast = S.changedSkus?.get(r.sku_id);
     const changed = ['edited', 'alternative', 'rejected'].includes(r.status);
     const qty = changed ? r.decided_qty : r.quantity;
     const act = changed ? r.decided_action : r.action;
     return `<tr class="clickable${i === S.sel ? ' selected' : ''}" data-id="${r.id}" data-i="${i}" tabindex="-1" aria-selected="${i === S.sel}">
-      <td><div class="prod"><span class="tile ${tileClass(r.sku?.Category)}" title="${esc(r.sku?.Category)}">${initials(r.sku?.Category)}</span><div style="min-width:0"><div class="name" title="${esc(r.sku?.SKU_Name)}">${esc(r.sku?.SKU_Name)}</div><div class="code">${esc(r.sku_id)}</div></div></div></td>
+      <td><div class="prod"><span class="tile ${tileClass(r.sku?.Category)}" title="${esc(r.sku?.Category)}">${initials(r.sku?.Category)}</span><div style="min-width:0"><div class="name" title="${esc(r.sku?.SKU_Name)}">${esc(r.sku?.SKU_Name)}</div><div class="code">${esc(r.sku_id)}${sinceLast ? `<span class="chg" title="Since the last run: ${esc(sinceLast)}">changed</span>` : ''}</div></div></div></td>
       <td class="hide-sm">${sparkline(r.history)}</td>
       <td class="num hide-sm">${fmt.dec1(r.avg_12w)}</td>
       <td class="num hide-md">${fmt.dec1(r.avg_4w)}</td>
@@ -617,6 +674,7 @@
   }
 
   function renderRecTable(animate) {
+    S.changedSkus = new Map((changesSincePrevious() || []).map(c => [c.r.sku_id, c.text]));
     const host = $('#rec-table');
     if (!host) return;
     const rows = visibleRecs();
@@ -828,6 +886,10 @@
     if (rec.rule_action && rec.rule_action !== 'EXCEPTION') opts.push({ choice: 'rules', text: `Rule checker's answer: ${ACTION_TEXT[rec.rule_action]}`, qty: rec.rule_qty });
     if (rec.llm_action && rec.llm_action !== 'EXCEPTION') opts.push({ choice: 'gemini', text: `Gemini's answer: ${ACTION_TEXT[rec.llm_action]}`, qty: rec.llm_qty });
     (rec.alternatives || []).forEach((a, i) => opts.push({ choice: 'alternative', idx: i, text: `${ACTION_TEXT[a.action] || a.action} — ${a.reason}`, qty: a.quantity }));
+    if (e.types.includes('UNUSUAL_DISTRIBUTOR')) {
+      const others = (S.distributors || []).filter(d => d.active && d.id !== String(rec.sku?.Distributor_ID || '').toUpperCase());
+      if (others.length) opts.push({ choice: 'other_distributor', text: 'Order from a different distributor', qty: 'dist', others });
+    }
     opts.push({ choice: 'custom', text: 'Order a quantity I choose', qty: 'input' });
     opts.push({ choice: 'no_order', text: 'Do not order this time', qty: 0 });
     return opts;
@@ -838,7 +900,7 @@
     const caseNo = `Case ${String(no).padStart(2, '0')} · ${esc(e.sku_id)}`;
     if (e.status === 'decided') {
       return `<article class="card case" data-exc="${e.id}"><div class="case-decided">
-        <div><div class="case-no">${caseNo}</div><div class="what"><b>${esc(rec?.sku?.SKU_Name || e.sku_id)}</b> — ${esc(ACTION_TEXT[e.decision_action] || e.decision_action)}${e.decision_qty ? `, <span class="mono">${fmt.int(e.decision_qty)}</span> units` : ''}</div><div class="note">“${esc(e.note)}”</div></div>
+        <div><div class="case-no">${caseNo}</div><div class="what"><b>${esc(rec?.sku?.SKU_Name || e.sku_id)}</b> — ${esc(ACTION_TEXT[e.decision_action] || e.decision_action)}${e.decision_qty ? `, <span class="mono">${fmt.int(e.decision_qty)}</span> units` : ''}${e.decision_party ? ` from <b>${esc((S.distributors || []).find(d => d.id === e.decision_party)?.name || e.decision_party)}</b>` : ''}</div><div class="note">“${esc(e.note)}”</div></div>
         <div style="display:flex;gap:12px;align-items:center">${statusHtml('exception_decided')}${runLocked() ? '' : `<button class="btn btn-sm" type="button" data-reopen="${e.id}">Change</button>`}</div>
       </div></article>`;
     }
@@ -858,7 +920,7 @@
         </div>
         <div>${runLocked() ? '<p class="muted">This run is locked.</p>' : `
           <fieldset class="tiles"><legend class="eyebrow" style="margin-bottom:10px">Your decision</legend>
-            ${opts.map((o, i) => `<label class="opt"><input type="radio" name="exc-${e.id}" value="${i}" data-choice="${o.choice}" ${o.idx !== undefined ? `data-idx="${o.idx}"` : ''}><span class="t">${esc(o.text)}</span>${o.qty === 'input' ? `<input class="input" type="number" min="0" step="1" placeholder="Qty" data-custom-qty aria-label="Custom quantity for ${esc(e.sku_id)}">` : o.qty !== null ? `<span class="q">${fmt.int(o.qty)}</span>` : ''}</label>`).join('')}
+            ${opts.map((o, i) => `<label class="opt"><input type="radio" name="exc-${e.id}" value="${i}" data-choice="${o.choice}" ${o.idx !== undefined ? `data-idx="${o.idx}"` : ''}><span class="t">${esc(o.text)}</span>${o.qty === 'dist' ? `<span class="dist-pick"><select class="select" data-dist aria-label="Distributor for ${esc(e.sku_id)}"><option value="">Choose…</option>${o.others.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${d.region ? ' · ' + esc(d.region) : ''}</option>`).join('')}</select><input class="input" type="number" min="1" step="1" placeholder="Qty" value="${rec?.sku?.Standard_Reorder_Qty || ''}" data-dist-qty aria-label="Quantity for ${esc(e.sku_id)}"></span>` : o.qty === 'input' ? `<input class="input" type="number" min="0" step="1" placeholder="Qty" data-custom-qty aria-label="Custom quantity for ${esc(e.sku_id)}">` : o.qty !== null ? `<span class="q">${fmt.int(o.qty)}</span>` : ''}</label>`).join('')}
           </fieldset>
           <div class="field" style="margin-top:16px"><label for="note-${e.id}">Note <span class="muted">· required</span></label><textarea class="textarea" id="note-${e.id}" rows="2" placeholder="What you decided and why"></textarea><div class="field-error" hidden></div></div>
           <div style="margin-top:14px"><button class="btn btn-primary" type="button" data-decide-exc="${e.id}">${icon('check')}Record decision</button></div>`}
@@ -875,18 +937,30 @@
     return `<section class="block card ex-overview" id="cases-overview">
       <div><div class="eyebrow">Decided</div><div class="kpi" style="padding:0"><div class="value">${decided}<span class="unit">of ${total}</span></div></div><div class="track"><span style="width:${total ? (decided / total) * 100 : 0}%;background:${decided === total ? 'var(--green)' : 'var(--violet)'}"></span></div></div>
       <div><div class="eyebrow">By type</div><div class="type-list">${EXC_ORDER.filter(t => byType[t]).map(t => `<span class="flag flag-EXCEPTION"><span class="marker"></span>${esc(EXC_INFO[t].title)} · ${byType[t]}</span>`).join('')}</div>
-        <p class="muted small" style="margin-top:14px">${decided === total ? 'All exceptions are decided. Purchase orders are unlocked.' : 'Purchase orders unlock once every exception has a decision and a note.'}</p></div>
+        <p class="muted small" style="margin-top:14px">${decided === total ? 'All exceptions are decided.' : 'Purchase orders unlock once every exception has a decision and a note.'}</p>
+        ${bulkAcceptable().length && !runLocked() ? `<button class="btn btn-sm" type="button" data-action="bulk-accept" style="margin-top:12px">${icon('shield')}Accept the rule checker's answer for ${plural(bulkAcceptable().length, 'exception')}</button>` : ''}</div>
     </section>`;
+  }
+
+  // Open exceptions the "accept all" button can decide: the rule checker has an answer, or there is no SKU to answer for.
+  function bulkAcceptable() {
+    return S.excs.filter(e => {
+      if (e.status !== 'open') return false;
+      if (!e.recommendation_id) return true;
+      const rec = S.recs.find(r => r.id === e.recommendation_id);
+      return rec && rec.rule_action && rec.rule_action !== 'EXCEPTION';
+    });
   }
 
   async function renderExceptions(page) {
     if (!S.run) { page.innerHTML = noRunHtml(); return; }
     ensureReviewSession();
+    if (!S.distributors) { try { S.distributors = await get('/api/distributors'); } catch { S.distributors = []; } }
     let n = 0;
     const groups = EXC_ORDER.map(t => ({ t, items: S.excs.filter(e => e.primary_type === t) })).filter(g => g.items.length);
     page.innerHTML = S.excs.length === 0
       ? `<div class="block card">${emptyState('check', 'No exceptions in this run', 'Every SKU was handled by the rules. Review the recommendations, then create purchase orders.', '<a class="btn" href="#/review">Go to review</a>')}</div>`
-      : `<p class="block lede">Items the system will not recommend on its own. Each needs your decision and a short note, kept as a record of your judgment.</p>
+      : `${dataChecksHtml()}<p class="block lede">Items the system will not recommend on its own. Each needs your decision and a short note, kept as a record of your judgment.</p>
          ${casesOverviewHtml()}
          ${groups.map(g => `<section class="block"><div class="group-head"><span class="gi">${icon(EXC_INFO[g.t].icon)}</span><div><h2>${esc(EXC_INFO[g.t].title)}</h2><p>${esc(EXC_INFO[g.t].why)}</p></div></div>${g.items.map(e => caseHtml(e, ++n)).join('')}</section>`).join('')}`;
     Motion.grow($$('.track > span', page));
@@ -902,6 +976,12 @@
     if (note.value.trim().length < 3) { showErr('Please add a note. Every exception decision needs one.', note); return; }
     const body = { choice: sel.dataset.choice, note: note.value.trim() };
     if (sel.dataset.idx !== undefined) body.alternativeIndex = Number(sel.dataset.idx);
+    if (body.choice === 'other_distributor') {
+      const d = $('[data-dist]', card); const q = $('[data-dist-qty]', card);
+      if (!d.value) { showErr('Choose the distributor to order from.', d); return; }
+      if (!(Number(q.value) > 0)) { showErr('Enter the quantity to order.', q); return; }
+      body.distributorId = d.value; body.quantity = Number(q.value);
+    }
     if (body.choice === 'custom') {
       const q = $('[data-custom-qty]', card);
       if (q.value === '') { showErr('Enter the quantity you want to order.', q); return; }
@@ -912,7 +992,7 @@
       const e = S.excs.find(x => x.id === id);
       Object.assign(e, updated);
       const rec = S.recs.find(r => r.id === e.recommendation_id);
-      if (rec) Object.assign(rec, { status: 'exception_decided', decided_action: updated.decision_action, decided_qty: updated.decision_qty });
+      if (rec) Object.assign(rec, { status: 'exception_decided', decided_action: updated.decision_action, decided_qty: updated.decision_qty, decided_party: updated.decision_party });
       pingReview();
       const no = $$('.case').indexOf(card) + 1;
       Motion.collapse($('.case-body', card), () => {
@@ -926,6 +1006,19 @@
     } catch (ex) { showErr(ex.message); }
   }
 
+  // A small form in the modal: one note, one button.
+  function noteModal(title, introHtml, confirmAction, confirmLabel) {
+    openModal(title, `<div style="padding:20px 22px">${introHtml}
+      <div class="field" style="margin-top:14px"><label for="modal-note">Note <span class="muted">· required, kept on record</span></label><textarea class="textarea" id="modal-note" rows="3"></textarea><div class="field-error" id="modal-err" hidden></div></div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-action="modal-cancel">Cancel</button><button class="btn btn-primary" type="button" data-action="${confirmAction}">${confirmLabel}</button></div></div>`, true);
+    setTimeout(() => $('#modal-note')?.focus(), 50);
+  }
+  function modalNote() {
+    const v = ($('#modal-note')?.value || '').trim();
+    if (v.length < 3) { const e = $('#modal-err'); e.hidden = false; e.innerHTML = icon('alert') + 'Please write a short note.'; $('#modal-note').focus(); return null; }
+    return v;
+  }
+
   // ---------------------------------------------------------------------------
   // Purchase orders
   // ---------------------------------------------------------------------------
@@ -936,7 +1029,7 @@
     const created = S.run.status === 'po_created';
     const byPo = new Map();
     for (const p of pos) { if (!byPo.has(p.po_number)) byPo.set(p.po_number, []); byPo.get(p.po_number).push(p); }
-    const blocked = g.open_exceptions > 0 || g.approved_lines === 0;
+    const blocked = g.open_exceptions > 0 || g.approved_lines === 0 || g.data_check_open;
     const step = (state, n, t, d, last) => `<div class="step ${state}"><span class="n">${state === 'done' ? icon('check') : n}</span><div><div class="t">${t}</div><div class="d">${d}</div></div>${last ? '' : '<span class="line"></span>'}</div>`;
     const hsOn = !!S.app?.hubspot_connected;
     const inHs = [...byPo.values()].filter(ls => ls[0].hubspot_deal_id).length;
@@ -946,12 +1039,12 @@
       <p class="block lede">Only approved lines become draft purchase orders, one per ${groupWord}. ${hsOn ? "<b>Send to HubSpot</b> creates each one as a deal for the distributor's company, with a line item per SKU, for procurement to take forward there" : "Procurement can download them as a CSV file"}. Nothing goes to a distributor from here.</p>
       <section class="block card steps">
         ${step(g.undecided_lines ? '' : 'done', 1, 'Review lines', created ? 'Locked for this run' : g.undecided_lines ? `${plural(g.undecided_lines, 'line')} undecided (not included)` : 'Every line decided')}
-        ${step(g.open_exceptions ? 'block' : 'done', 2, 'Decide exceptions', g.open_exceptions ? `${g.open_exceptions} open · <a href="#/exceptions">decide them</a>` : 'Nothing open')}
+        ${step(g.open_exceptions || g.data_check_open ? 'block' : 'done', 2, 'Decide exceptions', g.data_check_open ? 'Data warnings to accept · <a href="#/review">see them</a>' : g.open_exceptions ? `${g.open_exceptions} open · <a href="#/exceptions">decide them</a>` : 'Nothing open')}
         ${step(created ? 'done' : '', 3, 'Create orders', created ? `${plural(byPo.size, 'order')} created` : `${plural(g.approved_lines, 'approved line')}`)}
         ${step(created && inHs === byPo.size ? 'done' : '', 4, 'Send to HubSpot', !hsOn ? 'Not connected · use the CSV' : inHs ? `${inHs} of ${byPo.size} in HubSpot as deals` : 'Creates a deal per order', true)}
         <div class="step-actions">${created
-          ? `${hsOn && inHs < byPo.size ? `<button class="btn btn-primary" type="button" data-action="send-hubspot">${icon('arrow')}Send to HubSpot</button>` : ''}<a class="btn ${hsOn && inHs < byPo.size ? '' : 'btn-primary'}" href="/api/runs/${S.run.id}/draft-pos.csv" download>${icon('down')}Download CSV</a>`
-          : `<button class="btn btn-primary" type="button" data-action="create-pos" ${blocked ? 'disabled aria-disabled="true"' : ''} title="${g.open_exceptions ? 'Decide every exception first' : g.approved_lines === 0 ? 'Approve at least one line with a quantity' : ''}">${icon('doc')}Create purchase orders</button>`}</div>
+          ? `${hsOn && inHs < byPo.size ? `<button class="btn btn-primary" type="button" data-action="send-hubspot">${icon('arrow')}Send to HubSpot</button>` : ''}<a class="btn ${hsOn && inHs < byPo.size ? '' : 'btn-primary'}" href="/api/runs/${S.run.id}/draft-pos.csv" download title="Columns match Zoho Inventory's purchase order import">${icon('down')}Download CSV for Zoho</a>`
+          : `<button class="btn btn-primary" type="button" data-action="create-pos" ${blocked ? 'disabled aria-disabled="true"' : ''} title="${g.data_check_open ? 'Accept the data warnings on the Review page first' : g.open_exceptions ? 'Decide every exception first' : g.approved_lines === 0 ? 'Approve at least one line with a quantity' : ''}">${icon('doc')}Create purchase orders</button>`}</div>
       </section>
       ${[...byPo].map(([po, lines]) => {
         const units = lines.reduce((a, l) => a + l.quantity, 0);
@@ -1430,6 +1523,22 @@
       card.outerHTML = caseHtml(e, no); Motion.fade($(`[data-exc="${e.id}"]`)); return;
     }
     if (act === 'create-pos') return createPOs();
+    if (act === 'modal-cancel') return closeModal();
+    if (act === 'accept-data') return noteModal('Accept the data for this run', `<p class="muted">The recommendations were worked out from the data below. Accepting records that you checked it and want to go ahead with this run.</p><ul class="reasons" style="margin-top:12px">${S.run.data_checks.map(c => `<li>${icon('clock')}<span>${esc(c.text)}</span></li>`).join('')}</ul>`, 'accept-data-confirm', 'Accept for this run');
+    if (act === 'accept-data-confirm') {
+      const note = modalNote(); if (!note) return;
+      try { await post(`/api/runs/${S.run.id}/data-checks/accept`, { note }); closeModal(); toast('Data accepted for this run.', 'ok'); await loadRun(); await route(false); } catch (e) { const er = $('#modal-err'); er.hidden = false; er.innerHTML = icon('alert') + esc(e.message); }
+      return;
+    }
+    if (act === 'bulk-accept') {
+      const n = bulkAcceptable().length; const left = S.excs.filter(e => e.status === 'open').length - n;
+      return noteModal(`Accept the rule checker's answer for ${plural(n, 'exception')}`, `<p class="muted">Each of these gets the rule checker's answer and your note.${left ? ` ${plural(left, 'exception')} the rule checker cannot answer (for example conflicting flags) will stay open for you to decide one by one.` : ''}</p>`, 'bulk-accept-confirm', 'Accept all');
+    }
+    if (act === 'bulk-accept-confirm') {
+      const note = modalNote(); if (!note) return;
+      try { const r = await post(`/api/runs/${S.run.id}/exceptions/accept-rules`, { note }); closeModal(); toast(`${plural(r.decided, 'exception')} decided${r.left_open ? `; ${r.left_open} still ${r.left_open === 1 ? 'needs' : 'need'} you` : ''}.`, 'ok'); pingReview(); await loadRun(); await route(false); } catch (e) { const er = $('#modal-err'); er.hidden = false; er.innerHTML = icon('alert') + esc(e.message); }
+      return;
+    }
     if (act === 'send-hubspot') return sendToHubSpot();
     if (t.dataset.openRun) { S.runId = Number(t.dataset.openRun); S.run = null; location.hash = '#/review'; return; }
     if (t.dataset.logRun) return showCleaningLog(Number(t.dataset.logRun));
@@ -1472,6 +1581,11 @@
       const card = ev.target.closest('.case');
       $$('label.opt', card).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
       if (ev.target.dataset.choice === 'custom') $('[data-custom-qty]', card)?.focus();
+      if (ev.target.dataset.choice === 'other_distributor') $('[data-dist]', card)?.focus();
+    }
+    if (ev.target.matches('[data-dist]')) {
+      const radio = ev.target.closest('.opt').querySelector('input[type=radio]'); radio.checked = true;
+      $$('label.opt', ev.target.closest('.case')).forEach(l => l.classList.toggle('checked', l.querySelector('input[type=radio]').checked));
     }
   });
 
@@ -1491,7 +1605,7 @@
     if (ev.target.id === 'palette-input') { paletteSel = 0; renderPalette(); return; }
     if (ev.target.id === 'rec-search') { S.search = ev.target.value; S.sel = -1; renderRecTable(false); }
     if (ev.target.classList.contains('invalid')) ev.target.classList.remove('invalid');
-    if (ev.target.matches('[data-custom-qty]')) { const radio = ev.target.closest('.opt').querySelector('input[type=radio]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (ev.target.matches('[data-custom-qty], [data-dist-qty]')) { const radio = ev.target.closest('.opt').querySelector('input[type=radio]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
   });
 
   $('#panel-backdrop').addEventListener('click', closePanel);

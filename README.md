@@ -55,6 +55,29 @@ saves every answer so the same data is never sent twice.
 | **Performance** | Approval and override rates, the most common override reasons, exceptions by type, Gemini-vs-rules mismatch rate, review time, data age, and business results against the old baseline. Upload monthly stockout and write-off figures here. Kill-criteria warnings show here and as a banner. |
 | **Rules** | The current rules in plain words, the "to confirm with Raghav" list, and an editor for `rules.yaml`. |
 
+**Old data is one decision, not hundreds.** If the whole stock file is older than
+`inventory_max_age_days`, or the latest sales week ended more than `sales_max_age_days` before the
+run (both in `settings.yaml`), the Review page shows one warning. Upload fresh files and run again,
+or click **Accept for this run** and write a note. Purchase orders stay locked until one of the two.
+A stock date that is old for only some SKUs is still an exception for those SKUs.
+
+**Faster exceptions.** **Accept the rule checker's answer** (Exceptions page) decides every open
+exception the rule checker can answer, with one note recorded on each. Conflicting flags have no
+rule answer, so they stay open. For an inactive or unknown distributor, **Order from a different
+distributor** puts the SKU on an active distributor's purchase order.
+
+**What changed since the last run.** The Review page lists every SKU whose answer differs from
+the previous run (and marks it "changed" in the table), so a twice-weekly review starts with what
+is new. The Cover column also shows days of stock, and turns amber within 15% of a limit.
+
+**Test data.** `data/sap_export_with_tests/` is the case export plus five test SKUs, one for each
+judgment case (new launch, sudden swing, inactive distributor, perishable overstock, conflicting
+flags). Its README lists them. Upload the five files on **Runs & data** to try them.
+
+**Zoho Inventory.** The case names Zoho Inventory as the purchasing system. **Download CSV for
+Zoho** gives a file whose columns match Zoho's purchase order import; **Send to HubSpot** is the
+connected alternative (section 12).
+
 **Overrides need a reason.** Changing a quantity, rejecting, or choosing an alternative
 cannot be saved without a short reason. These reasons record the judgment that the
 rules don't cover.

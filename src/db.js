@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS runs (
   rules_snapshot TEXT,
   cleaning_summary TEXT,
   progress TEXT,                   -- e.g. "Gemini batch 3 of 16"
-  lease_until TEXT                 -- set while a server is working on this run
+  lease_until TEXT,                -- set while a server is working on this run
+  data_checks TEXT,                -- run-wide data warnings (old stock file, sales stopped)
+  data_ack TEXT                    -- Raghav's one decision on them: { note, at }
 );
 CREATE TABLE IF NOT EXISTS cleaning_log (
   id {{ID}},
@@ -58,7 +60,8 @@ CREATE TABLE IF NOT EXISTS recommendations (
   flags TEXT, action TEXT, quantity {{REAL}}, reason TEXT, alternatives TEXT, forecast TEXT,
   is_exception INTEGER DEFAULT 0,
   status TEXT NOT NULL,            -- pending | approved | edited | rejected | alternative | exception_open | exception_decided
-  decided_action TEXT, decided_qty {{REAL}}
+  decided_action TEXT, decided_qty {{REAL}},
+  decided_party TEXT               -- set when Raghav orders from a different distributor
 );
 CREATE TABLE IF NOT EXISTS exceptions (
   id {{ID}},
@@ -69,7 +72,8 @@ CREATE TABLE IF NOT EXISTS exceptions (
   types TEXT NOT NULL,
   details TEXT NOT NULL,
   status TEXT NOT NULL,            -- open | decided
-  decided_at TEXT, decision TEXT, decision_action TEXT, decision_qty {{REAL}}, note TEXT
+  decided_at TEXT, decision TEXT, decision_action TEXT, decision_qty {{REAL}}, note TEXT,
+  decision_party TEXT
 );
 CREATE TABLE IF NOT EXISTS decisions (
   id {{ID}},
@@ -133,6 +137,10 @@ CREATE INDEX IF NOT EXISTS idx_met_run ON sku_metrics(run_id);
 const UPGRADES = [
   ['runs', 'progress', 'TEXT'],
   ['runs', 'lease_until', 'TEXT'],
+  ['runs', 'data_checks', 'TEXT'],
+  ['runs', 'data_ack', 'TEXT'],
+  ['recommendations', 'decided_party', 'TEXT'],
+  ['exceptions', 'decision_party', 'TEXT'],
   ['draft_pos', 'hubspot_deal_id', 'TEXT'],
   ['draft_pos', 'hubspot_sent_at', 'TEXT'],
 ];
