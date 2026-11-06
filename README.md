@@ -310,8 +310,9 @@ HubSpot already has for that PO number is linked instead of duplicated.
 ## 13. Components map
 
 `docs/components-map.png` (and the editable `docs/components-map.svg`) shows who does what in
-the system, by stage: trigger, input, context, processing, AI and output. To change it, edit the
-rows and boxes at the top of `scripts/make-components-map.js`, then run:
+the system, by stage: trigger, input, context, processing, AI and output. `docs/components-map-simple.png`
+is a one-page summary of the same flow for presentations. To change them, edit the
+rows and boxes (DETAILED and SIMPLE) in `scripts/make-components-map.js`, then run:
 
 ```
 node scripts/make-components-map.js
