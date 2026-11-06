@@ -306,3 +306,17 @@ not sent again. If a send was interrupted, clicking again sends only the rest, a
 HubSpot already has for that PO number is linked instead of duplicated.
 
 **To disconnect,** remove the HUBSPOT_ settings from `.env` and from Vercel, and redeploy.
+
+## 13. Components map
+
+`docs/components-map.png` (and the editable `docs/components-map.svg`) shows who does what in
+the system, by stage: trigger, input, context, processing, AI and output. To change it, edit the
+rows and boxes at the top of `scripts/make-components-map.js`, then run:
+
+```
+node scripts/make-components-map.js
+```
+
+and make the PNG by opening the SVG in a browser, or with Edge:
+`msedge --headless=new --window-size=1360,1770 --screenshot=docs\components-map.png docs\components-map.svg`
+(use the full path to the SVG, as `file:///C:/...`).
