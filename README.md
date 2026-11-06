@@ -61,6 +61,11 @@ run (both in `settings.yaml`), the Review page shows one warning. Upload fresh f
 or click **Accept for this run** and write a note. Purchase orders stay locked until one of the two.
 A stock date that is old for only some SKUs is still an exception for those SKUs.
 
+**Demo date.** The case export is a fixed snapshot (stock dated 19 Oct 2026, sales to W42), so
+every run after that would warn that the data is old. `plan_as_of: "2026-10-22"` in
+`settings.yaml` plans every run as of the export date instead of today; the header then shows
+"Planned as of 22 Oct 2026 · demo date". **Set it to `""` for real use**, so runs use today's date.
+
 **Faster exceptions.** **Accept the rule checker's answer** (Exceptions page) decides every open
 exception the rule checker can answer, with one note recorded on each. Conflicting flags have no
 rule answer, so they stay open. For an inactive or unknown distributor, **Order from a different

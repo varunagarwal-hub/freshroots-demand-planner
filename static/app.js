@@ -261,6 +261,10 @@
         const fresh = age <= a.inventory_max_age_days;
         chips.push(`<span class="chip ${fresh ? 'ok' : 'warn'}" title="Stock figures were ${age} day(s) old on the run date (${fmt.date(run.run_date)}). Limit: ${a.inventory_max_age_days} days.">${icon(fresh ? 'check' : 'clock')}<span>Data as of</span><b>${fmt.date(run.data_as_of)}</b><span>· ${fresh ? 'current' : 'out of date'}, ${plural(age, 'day')}</span></span>`);
       }
+      // Demo: runs planned as of a fixed date (settings.yaml plan_as_of), not today.
+      if (a.run_date_setting && run.run_date === a.run_date_setting && run.run_date !== a.today) {
+        chips.push(`<span class="chip brand" title="Set by plan_as_of in settings.yaml (or RUN_DATE). The run is worked out as if it were this date, so the sample export is not reported as out of date. Today is ${fmt.date(a.today)}.">${icon('clock')}<span>Planned as of</span><b>${fmt.date(run.run_date)}</b><span>· demo date</span></span>`);
+      }
       chips.push(`<span class="chip">${icon('calendar')}<span class="k">Sales to</span><b class="mono">${esc(run.latest_week || '–')}</b></span>`);
       if (run.festival) chips.push(`<span class="chip brand" title="Rule 4: average weekly sales are raised for the stock-cover checks.">${icon('sprout')}<span>Festival month</span><b>+${Math.round((run.festival_multiplier - 1) * 100)}% uplift</b></span>`);
       if (run.ai_status === 'rules_only') chips.push(`<span class="chip bad" title="${esc(run.ai_note || '')}">${icon('alert')}<b>AI unavailable – rules only</b></span>`);

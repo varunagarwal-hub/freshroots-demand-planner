@@ -15,6 +15,10 @@ data:
   folder: data/sap_export
   # Inventory older than this many days (on the run date) is flagged as out of date.
   inventory_max_age_days: 7
+  # Demo only: plan every run as of this date (the day the data was exported) instead of
+  # today, so a fixed sample export is not reported as out of date. Leave empty ("") in real
+  # use. The RUN_DATE setting in .env or Vercel, if set, wins over this.
+  plan_as_of: "2026-10-22"
   # Latest sales week ending more than this many days before the run is flagged as out of date.
   sales_max_age_days: 10
 

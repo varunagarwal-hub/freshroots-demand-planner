@@ -19,8 +19,10 @@ async function runMetrics(db) {
     const reviewSeconds = (await db.get('SELECT COALESCE(SUM(seconds), 0) AS s FROM review_sessions WHERE run_id = ?', run.id)).s;
     let dataAge = null;
     if (run.data_as_of) {
+      // Age of the data on the run date, plus the time from the run starting to the first decision.
       const at = firstDecision ? new Date(firstDecision) : null;
-      if (at) dataAge = round((at - new Date(run.data_as_of + 'T00:00:00Z')) / 86400000, 1);
+      const runDay = new Date((run.run_date || run.data_as_of) + 'T00:00:00Z');
+      if (at) dataAge = round(((runDay - new Date(run.data_as_of + 'T00:00:00Z')) + Math.max(0, at - new Date(run.started_at))) / 86400000, 1);
     }
     out.push({
       run_id: run.id,

@@ -176,7 +176,7 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
   async function startRun(trigger, runDateOverride, req) {
     if (await runningRun()) throw new review.UserError('A run is already in progress. Please wait for it to finish.', 409);
     const c = freshConfig(cfg);
-    const runDate = runDateOverride || c.runDate || todayStr();
+    const runDate = runDateOverride || c.runDate || String(c.settings.data?.plan_as_of || '').trim() || todayStr();
     if (!parseDate(runDate)) throw new review.UserError('RUN_DATE must look like 2026-10-22.');
     const runId = await createRun(db, { runDate, trigger });
     if (cfg.cloud) {
@@ -249,7 +249,7 @@ function createApp({ cfg, db, llmFactory = makeClient }) {
       running_progress: running ? running.progress : null,
       ai_configured: !!c.geminiApiKey,
       model: c.geminiModel,
-      run_date_setting: c.runDate || null,
+      run_date_setting: c.runDate || String(c.settings.data?.plan_as_of || '').trim() || null,
       today: todayStr(),
       inventory_max_age_days: c.settings.data?.inventory_max_age_days ?? 7,
       next_scheduled: next ? next.toISOString() : null,

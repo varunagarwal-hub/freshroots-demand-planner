@@ -6,7 +6,10 @@ const { checkSku, sameFlags, sortFlags } = require('./rules');
 const { loadRules } = require('./config');
 const ai = require('./ai');
 const { nowIso } = require('./db');
-const { todayStr, mean, weekMonday, parseDate, daysBetween, fmtDate } = require('./util');
+const { todayStr, mean, weekMonday, parseDate, daysBetween } = require('./util');
+
+// "2026-10-19" or a Date -> "19 Oct 2026"
+const niceDate = d => (typeof d === 'string' ? parseDate(d) : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const EXCEPTION_PRIORITY = ['DATA_ISSUE', 'LLM_RULE_MISMATCH', 'CONFLICTING_FLAGS', 'UNUSUAL_DISTRIBUTOR', 'SUDDEN_SWING', 'NEW_LAUNCH'];
 
@@ -160,14 +163,14 @@ async function executeRun({ cfg, db, llm, runId, deadline = Infinity }) {
     const oldest = [...clean.inventory.values()].map(v => v.asOf).filter(Boolean).sort()[0];
     const maxAge = s.data?.inventory_max_age_days ?? 7;
     dataChecks.push({ type: 'STALE_STOCK', text: oldest
-      ? `The stock file is dated ${oldest}, ${daysBetween(parseDate(oldest), runDay)} days before this run (the limit is ${maxAge}). Weeks of cover may be wrong for every SKU.`
+      ? `The stock file is dated ${niceDate(oldest)}, ${daysBetween(parseDate(oldest), runDay)} days before this run (the limit is ${maxAge}). Weeks of cover may be wrong for every SKU.`
       : 'The stock dates in the inventory file cannot be read, so weeks of cover may be wrong for every SKU.' });
   }
   const salesMaxAge = s.data?.sales_max_age_days ?? 10;
   if (clean.anchorWeek && runDay) {
     const weekEnd = new Date(weekMonday(clean.anchorWeek).getTime() + 6 * 86400000);
     const gap = daysBetween(weekEnd, runDay);
-    if (gap > salesMaxAge) dataChecks.push({ type: 'STALE_SALES', text: `The latest sales week is ${clean.anchorWeek}, which ended on ${fmtDate(weekEnd)}, ${gap} days before this run (the limit is ${salesMaxAge}). Recent demand changes are not in these numbers.` });
+    if (gap > salesMaxAge) dataChecks.push({ type: 'STALE_SALES', text: `The latest sales week is ${clean.anchorWeek}, which ended on ${niceDate(weekEnd)}, ${gap} days before this run (the limit is ${salesMaxAge}). Recent demand changes are not in these numbers.` });
   }
 
   const issuesBySku = new Map();
@@ -293,7 +296,7 @@ async function stepRun({ cfg, db, llm, runId, budgetMs = Infinity }) {
 
 // Creates and runs a whole planning run in one go (on your own computer). Returns the run id.
 async function runPlanning({ cfg, db, llm, runDate, trigger = 'manual' }) {
-  const date = runDate || cfg.runDate || todayStr();
+  const date = runDate || cfg.runDate || String(cfg.settings.data?.plan_as_of || '').trim() || todayStr();
   const runId = await createRun(db, { runDate: date, trigger });
   await stepRun({ cfg, db, llm, runId });
   return runId;

@@ -16,8 +16,8 @@ test('an old stock file and stalled sales become one run-wide warning, not one e
     const runId = (await srv.call('POST', '/api/runs', { wait: true, run_date: '2026-11-04' })).data.run_id;
     const run = (await srv.call('GET', `/api/runs/${runId}`)).data;
     assert.deepEqual(run.data_checks.map(c => c.type), ['STALE_STOCK', 'STALE_SALES']);
-    assert.match(run.data_checks[0].text, /2026-10-19, 16 days before this run/);
-    assert.match(run.data_checks[1].text, /2026-W42/);
+    assert.match(run.data_checks[0].text, /dated 19 Oct 2026, 16 days before this run/);
+    assert.match(run.data_checks[1].text, /2026-W42, which ended on 18 Oct 2026/);
     assert.equal((await srv.call('GET', `/api/runs/${runId}/exceptions`)).data.length, 0, 'no exception per SKU');
     assert.equal(run.gate.data_check_open, true);
 
@@ -94,4 +94,26 @@ test('each run knows the run before it, for "what changed since the last run"', 
     assert.equal((await srv.call('GET', `/api/runs/${first}`)).data.previous_run, null);
     assert.equal((await srv.call('GET', `/api/runs/${second}`)).data.previous_run.id, first);
   } finally { await srv.close(); }
+});
+
+test('plan_as_of in settings.yaml plans runs as of the export date, so the sample is not out of date', async () => {
+  const ctx = await h.setup({ settingsEdit: s => s.replace(/plan_as_of: "[^"]*"/, 'plan_as_of: "2026-10-22"') });
+  ctx.cfg.runDate = ''; // no RUN_DATE: the settings.yaml date applies
+  const srv = await h.startServer(ctx);
+  try {
+    assert.equal((await srv.call('GET', '/api/state')).data.run_date_setting, '2026-10-22');
+    const runId = (await srv.call('POST', '/api/runs', { wait: true })).data.run_id;
+    const run = (await srv.call('GET', `/api/runs/${runId}`)).data;
+    assert.equal(run.run_date, '2026-10-22');
+    assert.equal(run.data_checks, null, 'no data warning as of the export date');
+    assert.equal(run.festival, 1, 'October is a festival month');
+  } finally { await srv.close(); }
+  // Empty in real use: today's date.
+  const real = await h.setup({ settingsEdit: s => s.replace(/plan_as_of: "[^"]*"/, 'plan_as_of: ""') });
+  real.cfg.runDate = '';
+  const srv2 = await h.startServer(real);
+  try {
+    const runId = (await srv2.call('POST', '/api/runs', { wait: true })).data.run_id;
+    assert.equal((await srv2.call('GET', `/api/runs/${runId}`)).data.run_date, require('../src/util').todayStr());
+  } finally { await srv2.close(); }
 });
